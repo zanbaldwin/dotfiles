@@ -41,7 +41,7 @@ services:
         read_only: true
 
   spindle:
-    image: 'ghcr.io/xmorose/spindle:0.4.3@sha256:41504103eae2fdf3b9ccb74dcdfa017849e1f578968a11de07f451b7f62679c9'
+    image: 'ghcr.io/xmorose/spindle:0.4.4@sha256:1b2dba20628434d3a01e5abbbe508a30b93347cffc1551b038079255eccc7bd8'
     restart: 'unless-stopped'
     user: '1000:1000'
     cap_drop: ['ALL']

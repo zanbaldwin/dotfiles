@@ -1,7 +1,7 @@
 name: 'music'
 services:
   navidrome:
-    image: 'deluan/navidrome:0.65.0@sha256:9e53a54af883627d7c4ca54a7a11c804e4b89844544eb715656fa93badce0ce4'
+    image: 'navidrome/navidrome:0.65.0@sha256:9e53a54af883627d7c4ca54a7a11c804e4b89844544eb715656fa93badce0ce4'
     restart: 'unless-stopped'
     user: '1000:1000'
     cap_drop: ['ALL']
@@ -10,17 +10,9 @@ services:
       # Environment variables have a higher priority than configuration files.
       # Navidrome's Docker image defines ND_MUSICFOLDER as `/music` so we have to override it.
       ND_MUSICFOLDER: '/var/empty'
-      ND_LASTFM_APIKEY: 'cdd6ee6c6fb2d399252e19e0e6f23980'
     configs:
       - source: 'navidrome'
         target: '/data/navidrome.toml'
-      - source: 'secretsexec'
-        target: '/secrets-exec.sh'
-        mode: 0555
-    secrets:
-      - source: 'lastfm'
-        target: 'ND_LASTFM_SECRET'
-    entrypoint: ['/bin/sh', '/secrets-exec.sh']
     command: ['navidrome', '--configfile', '/data/navidrome.toml']
     networks: ['default', 'proxy']
     labels:
@@ -84,8 +76,6 @@ networks:
     external: true
 
 secrets:
-  lastfm:
-    file: '/mnt/tank4/secrets/lastfm/api_secret'
   spindle_ingest:
     file: '/mnt/tank4/secrets/navidrome/spindle_ingest'
   user_password:
@@ -112,10 +102,5 @@ configs:
       DataFolder = '/data'
       CacheFolder = '/data/cache'
       Address = '0.0.0.0'
-      BaseUrl = 'https://music.lan.zanbaldwin.com'
       Port = 4533
       EnableInsightsCollector = false
-      Tags.Artist.Split = [' / ', ' feat. ', ' feat ', ' ft. ', ' ft ', '; ', ', ']
-      Tags.AlbumArtist.Split = [' / ', ' feat. ', ' feat ', ' ft. ', ' ft ', '; ', ', ']
-      Scanner.ArtistSplitExceptions = ['ABBA (Björn, Benny, Agnetha & Frida)', 'Blood, Sweat & Tears', 'Woe, Is Me', 'The Chapel Choir of Pembroke College, Cambridge', 'Mr. Garrison, The 3rd Grade Teacher']
-      Agents = 'lastfm,deezer'

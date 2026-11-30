@@ -240,3 +240,5 @@
     green-light = "#008600"
 [delta "theme"]
     syntax-theme = "Dracula"
+[difftool "omnidiff"]
+	cmd = /home/zan/.cargo/bin/omnidiff -- \"$LOCAL\" \"$REMOTE\"

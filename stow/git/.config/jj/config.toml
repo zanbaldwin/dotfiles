@@ -75,3 +75,8 @@ latest = ["util", "exec", "--", "bash", "-lc", "jj ff && jj up", ""]
 
 [remotes.origin]
 auto-track-bookmarks = "*"
+
+[merge-tools.omnidiff]
+program = "/home/zan/.cargo/bin/omnidiff"
+diff-args = ["--","$left","$right"]
+diff-invocation-mode = "file-by-file"

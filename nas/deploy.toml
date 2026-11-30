@@ -255,13 +255,14 @@ if (Math.random() < 0.85) {
 }
 '''
 
-[[procedure]]
+[[action]]
 name = 'rotter-stop'
-config.schedule = '0 0 22 * * *'
-config.schedule_format = 'Cron'
-[[procedure.config.stage]]
-name = 'Stop'
-enabled = true
-executions = [
-    { execution.type = 'StopStack', execution.params.stack = 'rotter', enabled = true },
-]
+[action.config]
+schedule_format = 'Cron'
+schedule = '0 0 22 * * *'
+file_contents = '''
+const delay = Math.floor(Math.random() * 5400);
+console.log(`Stopping in ${delay}s`);
+await new Promise((resolve) => setTimeout(resolve, delay * 1000));
+await komodo.execute_and_poll('StopStack', { stack: 'rotter' });
+'''

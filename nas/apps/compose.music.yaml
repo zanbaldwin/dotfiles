@@ -13,7 +13,7 @@ services:
     configs:
       - source: 'navidrome'
         target: '/data/navidrome.toml'
-    command: ['navidrome', '--configfile', '/data/navidrome.toml']
+    command: ['--configfile', '/data/navidrome.toml']
     networks: ['default', 'proxy']
     labels:
       caddy: 'music.wan.zanbaldwin.com, music.lan.zanbaldwin.com'

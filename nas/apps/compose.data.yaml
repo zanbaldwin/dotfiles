@@ -1,21 +1,35 @@
 name: 'data'
 services:
   postgres:
-    # VectorChord base image plus PostGIS (for Dawarich). The base image is
-    # the official Debian Postgres image, so the PGDG apt repository that
-    # provides the PostGIS packages is already configured.
+    # Official Debian Postgres image plus:
+    # - PostGIS (for Dawarich) from PGDG, and
+    # - VectorChord (for Immich) from Pigsty.
     build:
       context: '.'
       dockerfile_inline: |
-        FROM tensorchord/vchord-postgres:pg18-v1.1.1
+        # syntax=docker/dockerfile:1
+        FROM 'postgres:19.0-trixie@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e'
+        # Fingerprint: 9592 A7BC 7A68 2E73 3337 6E09 E793 5D8D B9BD 8B20
+        ADD --chmod=644 --checksum='sha256:17b9c7727c3a4d3b77463299ade471b28a8ba97da263e6bbb02986a578de0882' \
+            'https://repo.pigsty.io/key' '/etc/apt/keyrings/pigsty.asc'
         RUN apt-get update && \
+            apt-get install -y --no-install-recommends 'ca-certificates' && \
+            printf '%s\n' 'Types: deb' 'URIs: https://repo.pigsty.io/apt/pgsql/trixie' \
+                'Suites: trixie' 'Components: main' 'Signed-By: /etc/apt/keyrings/pigsty.asc' \
+                > /etc/apt/sources.list.d/pigsty.sources && \
+            printf '%s\n' 'Package: *' 'Pin: origin "repo.pigsty.io"' 'Pin-Priority: -1' '' \
+                'Package: postgresql-*-vchord' 'Pin: origin "repo.pigsty.io"' 'Pin-Priority: 500' \
+                > /etc/apt/preferences.d/pigsty && \
+            apt-get update && \
             apt-get install -y --no-install-recommends \
-                postgresql-18-postgis-3 \
-                postgresql-18-postgis-3-scripts && \
+                'postgresql-19-postgis-3' \
+                'postgresql-19-postgis-3-scripts' \
+                'postgresql-19-vchord=1.5.0-*' && \
             rm -rf /var/lib/apt/lists/*
-    # Local tag for the built image; bump alongside the FROM line above,
-    # otherwise Compose will keep using the stale previously-built image.
-    image: 'vchord-postgis:pg18-v1.1.1'
+    # Local tag for the built image; bump alongside the FROM line and the
+    # vchord version above, otherwise Compose will keep using the stale
+    # previously-built image.
+    image: 'lan.zanbaldwin.com/postgres:19.0-trixie'
     restart: 'unless-stopped'
     cap_drop: ['ALL']
     cap_add: ['CHOWN', 'DAC_READ_SEARCH', 'SETUID', 'SETGID']
@@ -262,9 +276,9 @@ configs:
               echo "$${!VAR_NAME}"
           fi
       }
-      POSTGRES_DB=$$(read_env_or_file "POSTGRES_DB")
-      POSTGRES_USER=$$(read_env_or_file "POSTGRES_USER")
-      POSTGRES_PASSWORD=$$(read_env_or_file "POSTGRES_PASSWORD")
+      POSTGRES_DB="$$(read_env_or_file 'POSTGRES_DB')"
+      POSTGRES_USER="$$(read_env_or_file 'POSTGRES_USER')"
+      POSTGRES_PASSWORD="$$(read_env_or_file 'POSTGRES_PASSWORD')"
       export POSTGRES_DB POSTGRES_USER POSTGRES_PASSWORD
       pg_isready --dbname="$${POSTGRES_DB}" --username="$${POSTGRES_USER}" || exit $?;
       CHKSUM_ERROR_COUNT="$$(psql --dbname="$${POSTGRES_DB}" --username="$${POSTGRES_USER}" --tuples-only --no-align --command='SELECT COALESCE(SUM(checksum_failures), 0) FROM pg_stat_database')";

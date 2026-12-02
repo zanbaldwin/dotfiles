@@ -14,7 +14,10 @@ services:
                 EOF
         restart: 'unless-stopped'
         shm_size: '2gb'
-        cpuset: '0-1'
+        deploy:
+            resources:
+                limits:
+                    cpus: 3.00
         labels:
             caddy: 'firefox.wan.zanbaldwin.com, firefox.lan.zanbaldwin.com'
             caddy.import: 'app {{upstreams 5800}}'

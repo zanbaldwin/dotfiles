@@ -18,26 +18,10 @@ services:
       TZ: 'Europe/Amsterdam'
       USER_UID: '${PUID:-1000}'
       USER_GID: '${PGID:-1000}'
-      # Instance posture. FORGEJO__<section>__<KEY> env vars are written into
-      # app.ini on startup (environment-to-ini), so single keys are overridden
-      # without templating the whole config.
-      FORGEJO__database__DB_TYPE: 'postgres'
-      FORGEJO__database__HOST: 'postgres:5432'
-      FORGEJO__database__NAME: 'forgejo'
-      FORGEJO__database__USER: 'forgejo'
-      FORGEJO__database__PASSWD__FILE: '/run/secrets/dbpass'
-      # Allow anonymous clients to reach the instance so the container registry
-      # can issue anonymous pull tokens for PUBLIC packages.
-      FORGEJO__service__REQUIRE_SIGNIN_VIEW: 'false'
-      FORGEJO__service__DEFAULT_ORG_VISIBILITY: 'limited'
-      FORGEJO__service__DEFAULT_USER_VISIBILITY: 'limited'
     configs:
-      # Config is actually loaded from `/data/gitea/conf/app.ini`,
-      # but it's good to keep a reference of what should be.
       - source: 'forgejo'
-        target: '/etc/forgejo/app.ini'
-    secrets:
-      - 'dbpass'
+        target: '/data/gitea/conf/app.ini'
+    secrets: ['dbpass', 'secret_key', 'internal_token', 'oauth2_jwt_secret']
     labels:
       caddy: 'git.wan.zanbaldwin.com, git.lan.zanbaldwin.com'
       caddy.import: 'app {{upstreams 3000}}'
@@ -73,7 +57,100 @@ networks:
 secrets:
   dbpass:
     file: '/mnt/tank4/secrets/postgres/forgejo'
+  secret_key:
+    file: '/mnt/tank4/secrets/forgejo/secret_key'
+  internal_token:
+    file: '/mnt/tank4/secrets/forgejo/internal_token'
+  oauth2_jwt_secret:
+    file: '/mnt/tank4/secrets/forgejo/oauth2_jwt_secret'
 
 configs:
   forgejo:
-    content: ''
+    content: |
+      APP_NAME = 'Forgejo'
+      RUN_MODE = 'prod'
+      APP_SLOGAN = 'Where side projects go to die.'
+      RUN_USER = 'git'
+      WORK_PATH = '/data/gitea'
+      [repository]
+      ROOT = '/data/git/repositories'
+      [repository.local]
+      LOCAL_COPY_PATH = '/data/gitea/tmp/local-repo'
+      [repository.upload]
+      TEMP_PATH = '/data/gitea/uploads'
+      [server]
+      APP_DATA_PATH = '/data/gitea'
+      DOMAIN = 'git.wan.zanbaldwin.com'
+      SSH_DOMAIN = 'git.wan.zanbaldwin.com'
+      HTTP_PORT = 3000
+      ROOT_URL = 'https://git.wan.zanbaldwin.com/'
+      DISABLE_SSH = false
+      SSH_PORT = 484
+      SSH_LISTEN_PORT = 22
+      LFS_START_SERVER = false
+      OFFLINE_MODE = true
+      [database]
+      PATH = '/data/gitea/gitea.db'
+      DB_TYPE = 'postgres'
+      HOST = 'postgres:5432'
+      NAME = 'forgejo'
+      USER = 'forgejo'
+      PASSWD_URI = 'file:/run/secrets/dbpass'
+      LOG_SQL = false
+      SCHEMA =
+      SSL_MODE = 'disable'
+      [indexer]
+      ISSUE_INDEXER_PATH = '/data/gitea/indexers/issues.bleve'
+      [session]
+      PROVIDER_CONFIG = '/data/gitea/sessions'
+      PROVIDER = 'file'
+      [picture]
+      AVATAR_UPLOAD_PATH = '/data/gitea/avatars'
+      REPOSITORY_AVATAR_UPLOAD_PATH = '/data/gitea/repo-avatars'
+      [attachment]
+      PATH = '/data/gitea/attachments'
+      [log]
+      MODE = 'console'
+      LEVEL = 'info'
+      ROOT_PATH = '/data/gitea/log'
+      [security]
+      INSTALL_LOCK = true
+      SECRET_KEY_URI = 'file:/run/secrets/secret_key'
+      REVERSE_PROXY_LIMIT = 1
+      REVERSE_PROXY_TRUSTED_PROXIES = '*'
+      INTERNAL_TOKEN_URI = 'file:/run/secrets/internal_token'
+      PASSWORD_HASH_ALGO = 'argon2'
+      [service]
+      DISABLE_REGISTRATION = true
+      ; Allow anonymous clients to reach the instance so the container registry
+      ; can issue anonymous pull tokens for PUBLIC packages.
+      REQUIRE_SIGNIN_VIEW = false
+      REGISTER_EMAIL_CONFIRM = false
+      ENABLE_NOTIFY_MAIL = false
+      ALLOW_ONLY_EXTERNAL_REGISTRATION = false
+      ENABLE_CAPTCHA = false
+      DEFAULT_KEEP_EMAIL_PRIVATE = false
+      DEFAULT_ALLOW_CREATE_ORGANIZATION = false
+      DEFAULT_ENABLE_TIMETRACKING = true
+      NO_REPLY_ADDRESS = 'git.zanbaldwin.com'
+      DEFAULT_USER_VISIBILITY = 'limited'
+      DEFAULT_ORG_VISIBILITY = 'limited'
+      [lfs]
+      PATH = '/data/git/lfs'
+      [mailer]
+      ENABLED = false
+      [openid]
+      ENABLE_OPENID_SIGNIN = false
+      ENABLE_OPENID_SIGNUP = false
+      [cron.update_checker]
+      ENABLED = true
+      [repository.pull-request]
+      DEFAULT_MERGE_STYLE = 'merge'
+      [repository.signing]
+      DEFAULT_TRUST_MODEL = 'committer'
+      [oauth2]
+      ; Logging in via OIDC (PocketID) still works, but OAuth2 needs to be
+      ; temporarily enabled to connect new / disconnect existing linked OIDC
+      ; accounts.
+      ENABLED = false
+      JWT_SECRET_URI = 'file:/run/secrets/oauth2_jwt_secret'

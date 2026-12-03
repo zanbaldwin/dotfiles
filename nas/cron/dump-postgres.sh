@@ -1,13 +1,47 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-export BACKUP_DIRECTORY="/mnt/tank4/backups/postgres"
+export BACKUP_DIRECTORY='/mnt/tank4/backups/postgres'
 mkdir -p "${BACKUP_DIRECTORY}"
+
+TRUENAS_API_KEY_FILE='/mnt/tank4/secrets/truenas/api_key'
+TRUENAS_API_URL='wss://localhost:8443/api/current'
+WEBSOCAT='/mnt/fast/apps/backrest/bin/websocat'
+
+alert() {
+    local message
+    message="$(jq --compact-output --null-input --arg subject "$1" --arg text "$2" '{subject: $subject, text: $text}')"
+    if command -v 'midclt' >'/dev/null'; then
+        midclt call -j 'mail.send' "${message}"
+        return
+    fi
+    {
+        jq --compact-output \
+            --null-input \
+            --rawfile key "${TRUENAS_API_KEY_FILE}" \
+            '{jsonrpc: "2.0", id: 1, method: "auth.login_with_api_key", params: [$key | rtrimstr("\n")]}'
+        jq --compact-output \
+            --null-input \
+            --argjson message "${message}" \
+            '{jsonrpc: "2.0", id: 2, method: "mail.send", params: [$message]}'
+    } | "${WEBSOCAT}" --insecure -t "${TRUENAS_API_URL}"
+}
+
+on_exit() {
+    local status=$? command="${BASH_COMMAND}"
+    rm -rf "${TEMP_EXPORT_DIR}"
+    if [[ ${status} -ne 0 ]]; then
+        alert \
+            "Postgres dump failed on $(hostname)" \
+            "dump-postgres.sh exited with status ${status} while running: ${command}" \
+            || echo >&2 "ERROR: could not send the failure alert"
+    fi
+}
 
 TEMP_EXPORT_DIR="$(mktemp -d)"
 export TEMP_EXPORT_DIR
 echo "Using temp directory \"${TEMP_EXPORT_DIR}\"..."
-trap 'rm -rf "${TEMP_EXPORT_DIR}"' EXIT
+trap on_exit EXIT
 
 export APP_NAME="data"
 export SERVICE_NAME="postgres"

@@ -253,10 +253,29 @@ executions = [
 ## Cron Jobs
 
 [[action]]
+name = 'dump-postgres'
+[action.config]
+schedule_format = 'Cron'
+schedule = '0 0 2 * * *'
+schedule_timezone = 'Europe/Amsterdam'
+failure_alert = true
+file_contents = '''
+const update = await komodo.execute_and_poll('RunStackService', {
+    stack: 'data',
+    service: 'dump',
+    no_tty: true,
+});
+if (!update.success) {
+    throw new Error('Postgres dump failed: see the RunStackService update for its logs');
+}
+'''
+
+[[action]]
 name = 'rotter-start'
 [action.config]
 schedule_format = 'Cron'
 schedule = '0 30 8 * * MON-SAT'
+schedule_timezone = 'Europe/Amsterdam'
 file_contents = '''
 if (Math.random() < 0.85) {
     const delay = Math.floor(Math.random() * 7200);
@@ -273,6 +292,7 @@ name = 'rotter-stop'
 [action.config]
 schedule_format = 'Cron'
 schedule = '0 0 22 * * *'
+schedule_timezone = 'Europe/Amsterdam'
 file_contents = '''
 const delay = Math.floor(Math.random() * 5400);
 console.log(`Stopping in ${delay}s`);

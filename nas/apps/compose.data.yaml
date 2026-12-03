@@ -73,6 +73,45 @@ services:
         read_only: false
     command: ['postgres', '-c', 'config_file=/etc/postgresql/postgresql.conf']
 
+  dump:
+    build:
+      context: '.'
+      dockerfile_inline: |
+        FROM 'postgres:19.0-trixie@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e'
+        RUN apt-get update && \
+            apt-get install -y --no-install-recommends 'ca-certificates' 'curl' && \
+            rm -rf /var/lib/apt/lists/*
+    image: 'lan.zanbaldwin.com/postgres-dump:19.0-trixie'
+    profiles: ['jobs']
+    restart: 'no'
+    cap_drop: ['ALL']
+    cap_add: ['DAC_READ_SEARCH']
+    networks: ['default', 'database']
+    extra_hosts: ['host.docker.internal:host-gateway']
+    entrypoint: ['bash', '/usr/local/bin/dump-postgres.sh']
+    environment:
+      TZ: 'Europe/Amsterdam'
+    secrets:
+      - 'dbpass'
+      - 'healthchecks_ping_key'
+      - 'truenas_api_key'
+    configs:
+      - source: 'dump_postgres'
+        target: '/usr/local/bin/dump-postgres.sh'
+      - source: 'healthcheck'
+        target: '/usr/local/bin/hc'
+      - source: 'alert'
+        target: '/usr/local/bin/truenas_alert'
+    volumes:
+      - type: 'bind'
+        source: '/mnt/tank4/backups/postgres'
+        target: '/backups'
+        read_only: false
+      - type: 'bind'
+        source: '/mnt/fast/apps/websocat'
+        target: '/usr/local/bin/websocat'
+        read_only: true
+
   # Holds job queues (BullMQ, Sidekiq), so it runs `noeviction`: a full
   # instance rejects writes instead of silently dropping queued jobs.
   # Database allocation:
@@ -208,6 +247,10 @@ networks:
     external: true
 
 secrets:
+  healthchecks_ping_key:
+    file: '/mnt/tank4/secrets/healthchecks/ping_key'
+  truenas_api_key:
+    file: '/mnt/tank4/secrets/truenas/api_key'
   dbpass:
     file: '/mnt/tank4/secrets/postgres/main'
   garage_rpc_secret:
@@ -224,6 +267,12 @@ secrets:
     file: '/mnt/tank4/secrets/garage/ui_client_secret'
 
 configs:
+  dump_postgres:
+    file: '../scripts/dump-postgres.sh'
+  healthcheck:
+    file: '../scripts/healthcheck.sh'
+  alert:
+    file: '../scripts/alert.sh'
   initdb:
     content: |
       CREATE EXTENSION IF NOT EXISTS vchord CASCADE;

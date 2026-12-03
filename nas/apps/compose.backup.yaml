@@ -94,6 +94,9 @@ services:
       - source: 'alert'
         target: '/usr/local/bin/alert'
         mode: 0555
+      - source: 'healthcheck'
+        target: '/usr/local/bin/hc'
+        mode: 0555
     secrets:
       - 'credentials_write_backblaze'
       - 'credentials_write_tigris'
@@ -101,12 +104,13 @@ services:
       - 'key_b2_media'
       - 'key_t3_critical'
       - 'truenas_api_key'
+      - 'healthchecks_ping_key'
     networks: ['default']
     extra_hosts:
       - 'host.docker.internal:host-gateway'
     volumes:
       - type: 'bind'
-        source: '/mnt/fast/apps/backrest/bin/websocat'
+        source: '/mnt/fast/apps/websocat'
         target: '/usr/local/bin/websocat'
         read_only: true
       - type: 'bind'
@@ -144,8 +148,12 @@ secrets:
     file: '/mnt/tank4/secrets/backrest/oauth2_client_secret'
   oauth2_cookie_secret:
     file: '/mnt/tank4/secrets/backrest/oauth2_cookie_secret'
+  healthchecks_ping_key:
+    file: '/mnt/tank4/secrets/healthchecks/ping_key'
 
 configs:
+  healthcheck:
+    file: '../scripts/healthcheck.sh'
   alert:
     file: '../scripts/alert.sh'
   backrest:
@@ -215,7 +223,18 @@ configs:
         defaults:
           retry-lock: '6h'
           backup:
-            exclude: ['**/cache', '**/.cache', '**/Cache', '**/*.tmp', '**/thumbs', '**/node_modules', '**/.DS_Store', '**/.Spotlight-V100', '**/.Trashes', '**/.Trash-*']
+            exclude:
+              - '**/cache'
+              - '**/.cache'
+              - '**/Cache'
+              - '**/*.tmp'
+              - '**/thumbs'
+              - '**/node_modules'
+              - '**/.DS_Store'
+              - '**/.Spotlight-V100'
+              - '**/.Trashes'
+              - '**/.Trash-*'
+              - '**/*.db-shm'
             exclude-caches: true
             host: 'resticprofile'
             tag: ['created-by:resticprofile']
@@ -223,10 +242,9 @@ configs:
           retention:
             keep-hourly: 24
             keep-daily: 30
+            keep-weekly: 4
             keep-monthly: 12
-          forget:
-            host: 'resticprofile'
-            tag: ['created-by:resticprofile']
+            keep-yearly: 2
           check:
             schedule: 'Sun 04:00'
           prune:
@@ -245,24 +263,12 @@ configs:
         plan-critical:
           backup:
             source: ['/source/backups', '/source/books', '/source/code', '/source/mail', '/source/secrets']
-            exclude...: ['Audible/']
-          forget:
-            keep-daily: 30
-            keep-weekly: 8
-            keep-monthly: 12
-            keep-yearly: 2
-            schedule: '*-*-01 04:00'
+            exclude...: ['/source/books/Audiobooks']
           check:
             read-data-subset: '20%'
         plan-media:
           backup:
-            source: ['/source/drive', '/source/music', '/source/photos']
-          forget:
-            keep-daily: 7
-            keep-weekly: 4
-            keep-monthly: 6
-            keep-yearly: 1
-            schedule: '*-*-* 04:00'
+            source: ['/source/drive', '/source/music', '/source/photos', '/source/books/Audiobooks']
           check:
             read-data-subset: '5%'
 
@@ -270,6 +276,18 @@ configs:
         common:
           run-after-fail:
             - 'alert "resticprofile $${PROFILE_NAME}/$${PROFILE_COMMAND} failed" "$${ERROR_COMMANDLINE} exited with status $${ERROR_EXIT_CODE}: $${ERROR_MESSAGE}"'
+          backup:
+            run-before: ['hc "$${PROFILE_NAME}-backup" start']
+            run-after: ['hc "$${PROFILE_NAME}-backup"']
+            run-after-fail: ['hc "$${PROFILE_NAME}-backup" fail "$${ERROR_MESSAGE}"']
+          check:
+            run-before: ['hc "$${PROFILE_NAME}-check" start']
+            run-after: ['hc "$${PROFILE_NAME}-check"']
+            run-after-fail: ['hc "$${PROFILE_NAME}-check" fail "$${ERROR_MESSAGE}"']
+          prune:
+            run-before: ['hc "$${PROFILE_NAME}-prune" start']
+            run-after: ['hc "$${PROFILE_NAME}-prune"']
+            run-after-fail: ['hc "$${PROFILE_NAME}-prune" fail "$${ERROR_MESSAGE}"']
         b2-critical:
           inherit: 'common'
           use: ['defaults', 'provider-backblaze', 'plan-critical']

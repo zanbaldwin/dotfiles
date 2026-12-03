@@ -265,7 +265,7 @@ const update = await komodo.execute_and_poll('RunStackService', {
     service: 'dump',
     no_tty: true,
 });
-if (!update.success) {
+if (Array.isArray(update) || !update.success) {
     throw new Error('Postgres dump failed: see the RunStackService update for its logs');
 }
 '''

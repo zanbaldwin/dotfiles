@@ -53,6 +53,11 @@ server = 'nas'
 linked_repo = 'dotfiles'
 file_paths = ['nas/apps/compose.backup.yaml']
 auto_pull = true
+environment = """
+BACKREST_KEY_ID=[[BACKREST_KEY_ID]]
+BACKREST_ED25519_PRIV=[[BACKREST_ED25519_PRIV]]
+BACKREST_ED25519_PUB=[[BACKREST_ED25519_PUB]]
+"""
 
 [[stack]]
 name = 'books'

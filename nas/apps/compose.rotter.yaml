@@ -47,16 +47,3 @@ secrets:
     file: '/mnt/tank4/secrets/rotter/credentials.json'
   serve_token:
     file: '/mnt/tank4/secrets/rotter/serve_token'
-
-configs:
-  secretsexec:
-    # Exports every mounted secret as an env var named after its file (the
-    # service-level `target:` name), then hands off to the real entrypoint.
-    content: |
-      #!/bin/sh
-      set -eu
-      for file in /run/secrets/*; do
-          [ -f "$${file}" ] || continue
-          export "$$(basename "$${file}")=$$(cat "$${file}")"
-      done
-      exec "$$@"

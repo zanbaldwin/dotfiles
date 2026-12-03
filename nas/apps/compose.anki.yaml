@@ -29,8 +29,8 @@ services:
       - source: 'anki_sync_user'
         target: 'SYNC_USER1'
     configs:
-      - source: 'secretsexec'
-        target: '/secrets-exec.sh'
+      - source: 'envsecrets'
+        target: '/envsecrets.sh'
         mode: 0555
     healthcheck:
       test: ['CMD', 'python', '-c', "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health')"]
@@ -46,7 +46,7 @@ services:
         source: '/mnt/tank4/anki'
         target: '/data'
         read_only: false
-    entrypoint: ['/bin/sh', '/secrets-exec.sh']
+    entrypoint: ['/bin/sh', '/envsecrets.sh']
     command: ['python', '-m', 'anki.syncserver']
 
 networks:
@@ -59,14 +59,5 @@ secrets:
     file: '/mnt/tank4/secrets/anki/sync_user'
 
 configs:
-  secretsexec:
-    # Exports every mounted secret as an env var named after its file (the
-    # service-level `target:` name), then hands off to the real entrypoint.
-    content: |
-      #!/bin/sh
-      set -eu
-      for file in /run/secrets/*; do
-          [ -f "$${file}" ] || continue
-          export "$$(basename "$${file}")=$$(cat "$${file}")"
-      done
-      exec "$$@"
+  envsecrets:
+    file: '../scripts/envsecrets.sh'

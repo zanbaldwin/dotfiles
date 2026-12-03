@@ -1,7 +1,7 @@
 name: 'shell'
 services:
   # Atuin shell history sync server, on SQLite rather than the shared Postgres:
-  # the image has no shell, so the secrets-exec wrapper cannot inject a DSN.
+  # the image has no shell, so the envsecrets wrapper cannot inject a DSN.
   #
   # Setup: `chown -R 1000:1000 /mnt/fast/apps/atuin`.
   # Register each machine with `atuin register`, then set

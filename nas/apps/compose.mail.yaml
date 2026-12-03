@@ -60,16 +60,3 @@ networks:
 secrets:
   encrypt_password:
     file: '/mnt/tank4/secrets/bichon/encrypt_password'
-
-configs:
-  secretsexec:
-    # Exports every mounted secret as an env var named after its file (the
-    # service-level `target:` name), then hands off to the real entrypoint.
-    content: |
-      #!/bin/sh
-      set -eu
-      for file in /run/secrets/*; do
-          [ -f "$${file}" ] || continue
-          export "$$(basename "$${file}")=$$(cat "$${file}")"
-      done
-      exec "$$@"

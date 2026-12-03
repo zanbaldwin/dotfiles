@@ -28,10 +28,10 @@ services:
       - source: 'client_secret'
         target: 'OIDC_CLIENT_SECRET'
     configs:
-      - source: 'secretsexec'
-        target: '/secrets-exec.sh'
+      - source: 'envsecrets'
+        target: '/envsecrets.sh'
         mode: 0555
-    entrypoint: ['/bin/sh', '/secrets-exec.sh', 'web-entrypoint.sh']
+    entrypoint: ['/bin/sh', '/envsecrets.sh', 'web-entrypoint.sh']
     command: ['bin/rails', 'server', '-p', '3000', '-b', '::']
     environment:
       PUID: '1000'
@@ -129,10 +129,10 @@ services:
       - source: 'secretkey'
         target: 'SECRET_KEY_BASE'
     configs:
-      - source: 'secretsexec'
-        target: '/secrets-exec.sh'
+      - source: 'envsecrets'
+        target: '/envsecrets.sh'
         mode: 0555
-    entrypoint: ['/bin/sh', '/secrets-exec.sh', 'sidekiq-entrypoint.sh']
+    entrypoint: ['/bin/sh', '/envsecrets.sh', 'sidekiq-entrypoint.sh']
     command: ['sidekiq']
     restart: unless-stopped
     cap_drop: ['ALL']
@@ -285,17 +285,8 @@ secrets:
     file: '/mnt/tank4/secrets/dawarich/client_secret'
 
 configs:
-  secretsexec:
-    # Exports every mounted secret as an env var named after its file (the
-    # service-level `target:` name), then hands off to the real entrypoint.
-    content: |
-      #!/bin/sh
-      set -eu
-      for file in /run/secrets/*; do
-          [ -f "$${file}" ] || continue
-          export "$$(basename "$${file}")=$$(cat "$${file}")"
-      done
-      exec "$$@"
+  envsecrets:
+    file: '../scripts/envsecrets.sh'
   basemap:
     content: |
       {

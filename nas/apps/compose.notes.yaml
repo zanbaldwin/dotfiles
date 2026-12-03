@@ -12,11 +12,11 @@ services:
     restart: 'unless-stopped'
     networks: ['default', 'database', 'proxy']
     cap_drop: ['ALL']
-    entrypoint: ['/bin/sh', '/secrets-exec.sh']
+    entrypoint: ['/bin/sh', '/envsecrets.sh']
     command: ['/app/docker-entrypoint.sh']
     configs:
-      - source: 'secretsexec'
-        target: '/secrets-exec.sh'
+      - source: 'envsecrets'
+        target: '/envsecrets.sh'
     secrets:
       - source: 'anchor_dbpass'
         target: 'PG_PASSWORD'
@@ -59,14 +59,5 @@ secrets:
     file: '/mnt/tank4/secrets/anchor/client_secret'
 
 configs:
-  secretsexec:
-    # Exports every mounted secret as an env var named after its file (the
-    # service-level `target:` name), then hands off to the real entrypoint.
-    content: |
-      #!/bin/sh
-      set -eu
-      for file in /run/secrets/*; do
-          [ -f "$${file}" ] || continue
-          export "$$(basename "$${file}")=$$(cat "$${file}")"
-      done
-      exec "$$@"
+  envsecrets:
+    file: '../scripts/envsecrets.sh'

@@ -16,12 +16,12 @@ services:
       resources:
         limits:
           memory: '512M'
-    entrypoint: ['/bin/sh', '/secrets-exec.sh', './filebrowser']
+    entrypoint: ['/bin/sh', '/envsecrets.sh', './filebrowser']
     configs:
       - source: 'filebrowser'
         target: '/config.yaml'
-      - source: 'secretsexec'
-        target: '/secrets-exec.sh'
+      - source: 'envsecrets'
+        target: '/envsecrets.sh'
     secrets:
       - source: 'client_id'
         target: 'FILEBROWSER_OIDC_CLIENT_ID'
@@ -60,17 +60,8 @@ secrets:
     file: '/mnt/tank4/secrets/filebrowser/client_secret'
 
 configs:
-  secretsexec:
-    # Exports every mounted secret as an env var named after its file (the
-    # service-level `target:` name), then hands off to the real entrypoint.
-    content: |
-      #!/bin/sh
-      set -eu
-      for file in /run/secrets/*; do
-          [ -f "$${file}" ] || continue
-          export "$$(basename "$${file}")=$$(cat "$${file}")"
-      done
-      exec "$$@"
+  envsecrets:
+    file: '../scripts/envsecrets.sh'
   # No credentials here: the initial admin is created by the binary on first
   # run, not declared in config, so this is safe to keep in git.
   filebrowser:

@@ -58,4 +58,4 @@ secrets:
   tigris_credentials:
     file: '/mnt/tank4/secrets/backrest/tigris'
   truenas_api_key:
-    file: '/mnt/tank4/secrets/backrest/truenas'
+    file: '/mnt/tank4/secrets/truenas/api_key'

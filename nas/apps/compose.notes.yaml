@@ -26,6 +26,8 @@ services:
         target: 'OIDC_CLIENT_SECRET'
     environment:
       APP_URL: 'https://keep.wan.zanbaldwin.com'
+      # Data directory only contains uploads. The notes themselves are backed up
+      # during the Postgres daily dumps.
       DATA_DIR: '/data'
       CORS_ORIGIN: 'https://keep.wan.zanbaldwin.com,https://keep.lan.zanbaldwin.com'
       PG_HOST: 'postgres'

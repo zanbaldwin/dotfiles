@@ -102,7 +102,7 @@ secrets:
   authkey:
     file: '/mnt/tank4/secrets/tailscale'
   cloudflare:
-    file: '/mnt/tank4/secrets/cloudflare'
+    file: '/mnt/tank4/secrets/cloudflare/api_key'
 
 configs:
   caddyfile:
@@ -138,7 +138,19 @@ configs:
       }
 
       nas.wan.zanbaldwin.com, nas.lan.zanbaldwin.com {
-        import app host.docker.internal:8080
+        @outside {
+          host *.lan.zanbaldwin.com
+          not remote_ip private_ranges 100.64.0.0/10
+        }
+        respond @outside 403
+        # Previously used `import app host.docker.internal:8080` but TrueNAS
+        # detected that the hop between Caddy and 8080 was insecure, so it would
+        # revoke any API keys that were transmitted to `nas.*.zanbaldwin.com`.
+        reverse_proxy https://host.docker.internal:8443 {
+          transport http {
+            tls_insecure_skip_verify
+          }
+        }
       }
 
   serve:
@@ -148,12 +160,12 @@ configs:
     content: |
       {
         "TCP": {
-          "10000": { "HTTPS": true }
+          "10000": {"HTTPS": true}
         },
         "Web": {
           "$${TS_CERT_DOMAIN}:10000": {
             "Handlers": {
-              "/listener": { "Proxy": "http://127.0.0.1:5666/listener" }
+              "/listener": {"Proxy": "http://127.0.0.1:5666/listener"}
             }
           }
         },

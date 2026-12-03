@@ -26,8 +26,6 @@ services:
         target: 'OIDC_CLIENT_SECRET'
     environment:
       APP_URL: 'https://keep.wan.zanbaldwin.com'
-      # Data directory only contains uploads. The notes themselves are backed up
-      # during the Postgres daily dumps.
       DATA_DIR: '/data'
       CORS_ORIGIN: 'https://keep.wan.zanbaldwin.com,https://keep.lan.zanbaldwin.com'
       PG_HOST: 'postgres'
@@ -38,6 +36,8 @@ services:
       caddy: 'keep.wan.zanbaldwin.com, keep.lan.zanbaldwin.com, notes.wan.zanbaldwin.com, notes.lan.zanbaldwin.com'
       caddy.import: 'app {{upstreams 3000}}'
     volumes:
+      # Data directory only contains uploads. The notes themselves are backed up
+      # during the Postgres daily dumps. Do not include in backups.
       - type: 'bind'
         source: '/mnt/fast/apps/anchor'
         target: '/data'

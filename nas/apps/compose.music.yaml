@@ -40,7 +40,7 @@ services:
     environment:
       WEB_DIR: '/app/web'
       STATS_DB_PATH: '/app/data/stats.db'
-      COVER_CACHE_DIR: '/app/data/covers'
+      COVER_CACHE_DIR: '/app/cache/covers'
       NAVIDROME_DB_PATH: '/nddata/navidrome.db'
       DEFAULT_USER: 'zanbaldwin'
       NAVIDROME_URL: 'http://navidrome:4533'
@@ -62,8 +62,12 @@ services:
       caddy.import: 'app {{upstreams 3590}}'
     volumes:
       - type: 'bind'
-        source: '/mnt/fast/apps/spindle'
+        source: '/mnt/tank4/music/spindle'
         target: '/app/data'
+        read_only: false
+      - type: 'bind'
+        source: '/mnt/fast/apps/spindle'
+        target: '/app/cache'
         read_only: false
       - type: 'bind'
         source: '/mnt/fast/apps/navidrome'

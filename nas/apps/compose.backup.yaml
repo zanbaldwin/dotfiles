@@ -8,7 +8,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: '512M'
+          memory: '256M'
     environment:
       TZ: 'Europe/Amsterdam'
       BACKREST_DATA: '/data'
@@ -84,6 +84,10 @@ services:
     cap_drop: ['ALL']
     # Busybox crond calls setgroups() before it runs each job.
     cap_add: ['DAC_READ_SEARCH', 'SETUID', 'SETGID']
+    deploy:
+      resources:
+        limits:
+          memory: '2G'
     environment:
       TZ: 'Europe/Amsterdam'
     entrypoint: ['/bin/sh', '-c']
@@ -238,18 +242,14 @@ configs:
             exclude-caches: true
             host: 'resticprofile'
             tag: ['created-by:resticprofile']
-            schedule: '*-*-* 03:00'
           retention:
             keep-hourly: 24
             keep-daily: 30
             keep-weekly: 4
             keep-monthly: 12
             keep-yearly: 2
-          check:
-            schedule: 'Sun 04:00'
           prune:
             max-unused: '10%'
-            schedule: '*-*-01 05:00'
         provider-backblaze:
           env:
             AWS_DEFAULT_REGION: 'eu-central-003'
@@ -293,13 +293,31 @@ configs:
           use: ['defaults', 'provider-backblaze', 'plan-critical']
           repository: 's3:s3.eu-central-003.backblazeb2.com/zanbaldwin-nas-critical/'
           password-file: '/run/secrets/key_b2_critical'
+          backup:
+            schedule: '*-*-* 03:00'
+          check:
+            schedule: 'Sun 05:00'
+          prune:
+            schedule: '*-*-01 06:00'
         t3-critical:
           inherit: 'common'
           use: ['defaults', 'provider-tigris', 'plan-critical']
           repository: 's3:t3.storage.dev/zanbaldwin-nas-critical/'
           password-file: '/run/secrets/key_t3_critical'
+          backup:
+            schedule: '*-*-* 03:20'
+          check:
+            schedule: 'Sun 05:20'
+          prune:
+            schedule: '*-*-01 06:20'
         b2-media:
           inherit: 'common'
           use: ['defaults', 'provider-backblaze', 'plan-media']
           repository: 's3:s3.eu-central-003.backblazeb2.com/zanbaldwin-nas-media/'
           password-file: '/run/secrets/key_b2_media'
+          backup:
+            schedule: '*-*-* 03:40'
+          check:
+            schedule: 'Sun 05:40'
+          prune:
+            schedule: '*-*-01 06:40'

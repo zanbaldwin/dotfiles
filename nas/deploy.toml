@@ -166,6 +166,16 @@ linked_repo = 'dotfiles'
 file_paths = ['nas/apps/compose.rawr.yaml']
 
 [[stack]]
+name = 'rex'
+after = ['network']
+[stack.config]
+server = 'nas'
+auto_pull = false
+run_build = true
+linked_repo = 'dotfiles'
+file_paths = ['nas/apps/compose.rex.yaml']
+
+[[stack]]
 name = 'rotter'
 after = ['network']
 [stack.config]

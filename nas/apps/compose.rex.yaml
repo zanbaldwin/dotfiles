@@ -1,0 +1,93 @@
+name: 'rex'
+services:
+  # Host:
+  # printf '%s' 'tskey-auth-…' | sudo tee '/mnt/tank4/secrets/rex/tailscale'
+  # sudo chown 1000:1000 '/mnt/tank4/secrets/rex/tailscale'
+  #
+  # Container:
+  # curl -fsSL https://claude.ai/install.sh | bash
+  # rustup-init -y --no-modify-path
+  # mkdir -p -m 0700 ~/.ssh && ln -sfn '/run/secrets/ssh_key' ~/.ssh/id_ed25519
+  server:
+    build:
+      dockerfile_inline: |
+        FROM 'alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc'
+        ADD --chmod=0644 --checksum='sha256:6dfabd3946c5385afc3bb49bf983c88ab5a9149fdbeb8a5e9d3c950ec01bdfec' \
+            'https://pkgs.superlogical.com/rex/keys/hello@superlogical.com-33cd23a8.rsa.pub' \
+            '/etc/apk/keys/hello@superlogical.com-33cd23a8.rsa.pub'
+        RUN mkdir -p '/etc/apk/repositories.d' \
+         && echo 'https://pkgs.superlogical.com/rex/apk/stable' > '/etc/apk/repositories.d/rex.list' \
+         && apk add --no-cache 'bash' \
+         && addgroup -g 1000 'rex' \
+         && adduser -D -H -u 1000 -h '/var/lib/rex' -s '/bin/bash' -G 'rex' -g 'Rex Server' rex \
+         && apk add --no-cache 'rex=1.0.1-r0' \
+         && install -d -o rex -g rex -m 0750 '/run/rex'
+        RUN apk add --no-cache \
+            'build-base' 'curl' 'fd' 'git' 'github-cli' 'jq' 'less' 'openssh-client' 'ripgrep' 'vim' \
+            'nodejs' 'npm' \
+            'python3' 'uv' \
+            'rustup' \
+            'composer' 'php85-bcmath' 'php85-ctype' 'php85-dom' 'php85-fileinfo' 'php85-gd' 'php85-intl' \
+            'php85-pcntl' 'php85-pdo_mysql' 'php85-pdo_pgsql' 'php85-pdo_sqlite' 'php85-posix' \
+            'php85-session' 'php85-simplexml' 'php85-sodium' 'php85-tokenizer' 'php85-xml' \
+            'php85-xmlreader' 'php85-xmlwriter'
+        COPY --chmod=0644 <<'EOF' '/etc/profile.d/dev.sh'
+        export COMPOSER_HOME="$$HOME/.config/composer"
+        export PATH="$$HOME/.local/bin:$$HOME/.cargo/bin:$$COMPOSER_HOME/vendor/bin:$$PATH"
+        EOF
+    image: 'lan.zanbaldwin.com/rex:1.0.1'
+    restart: 'unless-stopped'
+    user: '1000:1000'
+    cap_drop: ['ALL']
+    stop_grace_period: '30s'
+    deploy:
+      resources:
+        limits:
+          cpus: 2.00
+          memory: '4G'
+    environment:
+      TZ: 'Europe/Amsterdam'
+      REX_SERVER: '/run/rex/server.sock'
+      REX_AUTOSTART: '0'
+    secrets: ['tailscale', 'ssh_key']
+    command: [
+      'rex',
+      'server', 'run',
+      '--listen', '/run/rex/server.sock',
+      '--state-dir', '/var/lib/rex',
+      '--log-format', 'text',
+      '--tailscale',
+      '--tailscale-hostname', 'rex',
+      '--tailscale-auth-key-file', '/run/secrets/tailscale',
+      '--tailscale-advertise-tag', 'tag:rex',
+      '--tailscale-allow-tailnet-members',
+    ]
+    healthcheck:
+      test: ['CMD', 'rex', 'server', 'status']
+      interval: '30s'
+      timeout: '5s'
+      retries: 3
+      start_period: '30s'
+    networks: ['default']
+    volumes:
+      - type: 'bind'
+        source: '/mnt/fast/apps/rex'
+        target: '/var/lib/rex'
+        read_only: false
+      - type: 'tmpfs'
+        target: '/tmp'
+        read_only: false
+    logging:
+      driver: 'json-file'
+      options:
+        max-size: '100m'
+        max-file: 5
+
+networks:
+  default: {}
+
+secrets:
+  tailscale:
+    file: '/mnt/tank4/secrets/rex/tailscale'
+  ssh_key:
+    file: '/mnt/tank4/secrets/rex/ssh_key'

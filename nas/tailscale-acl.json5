@@ -104,6 +104,18 @@
                 "tcp:22",
             ],
         },
+        // Trusted clients can open terminals on the Rex server (HTTPS only).
+        {
+            "src": [
+                "tag:client",
+            ],
+            "dst": [
+                "tag:rex",
+            ],
+            "ip": [
+                "tcp:443",
+            ],
+        },
     ],
     // Define device posture rules requiring devices to meet
     // certain criteria to access parts of your system.
@@ -152,6 +164,10 @@
         ],
         // Allow devices remote-access to SMB shares
         "tag:smb": [
+            "hello@zanbaldwin.com",
+        ],
+        // For the Rex terminal server
+        "tag:rex": [
             "hello@zanbaldwin.com",
         ],
     },

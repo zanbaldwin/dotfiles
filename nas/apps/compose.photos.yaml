@@ -15,7 +15,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: '2G'
+          memory: '3G'
     networks: ['default', 'proxy', 'database', 'cache']
     environment:
       TZ: 'Europe/Amsterdam'
@@ -139,39 +139,39 @@ configs:
         },
         "integrityChecks": {
           "checksumFiles": {
-            "cronExpression": "0 03 * * *",
+            "cronExpression": "0 00 * * *",
             "enabled": true,
             "percentageLimit": 1,
             "timeLimit": 3600000
           },
           "missingFiles": {
-            "cronExpression": "0 03 * * *",
+            "cronExpression": "0 00 * * *",
             "enabled": true
           },
           "untrackedFiles": {
-            "cronExpression": "0 03 * * *",
+            "cronExpression": "0 00 * * *",
             "enabled": true
           }
         },
         "job": {
-          "backgroundTask": { "concurrency": 5 },
-          "editor": { "concurrency": 2 },
-          "faceDetection": { "concurrency": 2 },
+          "backgroundTask": { "concurrency": 2 },
+          "editor": { "concurrency": 1 },
+          "faceDetection": { "concurrency": 1 },
           "integrityCheck": { "concurrency": 1 },
-          "library": { "concurrency": 5 },
-          "metadataExtraction": { "concurrency": 2 },
-          "migration": { "concurrency": 5 },
+          "library": { "concurrency": 2 },
+          "metadataExtraction": { "concurrency": 1 },
+          "migration": { "concurrency": 2 },
           "notifications": { "concurrency": 5 },
           "ocr": { "concurrency": 1 },
           "search": { "concurrency": 5 },
-          "sidecar": { "concurrency": 5 },
-          "smartSearch": { "concurrency": 2 },
+          "sidecar": { "concurrency": 2 },
+          "smartSearch": { "concurrency": 1 },
           "thumbnailGeneration": { "concurrency": 1 },
           "videoConversion": { "concurrency": 1 },
           "workflow": { "concurrency": 5 }
         },
         "library": {
-            "scan": { "cronExpression": "0 4 * * *", "enabled": true },
+            "scan": { "cronExpression": "30 1 * * *", "enabled": true },
             "watch": { "enabled": false }
         },
         "logging": { "enabled": true, "level": "warn" },
@@ -217,7 +217,7 @@ configs:
           "databaseCleanup": true,
           "generateMemories": true,
           "missingThumbnails": true,
-          "startTime": "04:00",
+          "startTime": "01:00",
           "syncQuotaUsage": true
         },
         "notifications": {

@@ -62,7 +62,7 @@ services:
     environment:
       CADDY_DOCKER_CADDYFILE_PATH: '/etc/caddy/Caddyfile'
       CADDY_INGRESS_NETWORKS: 'proxy'
-    secrets: [ 'cloudflare' ]
+    secrets: ['cloudflare']
     configs:
       - source: 'caddyfile'
         target: '/etc/caddy/Caddyfile'

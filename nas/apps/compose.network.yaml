@@ -130,6 +130,7 @@ configs:
       pihole.lan.zanbaldwin.com {
         @outside not remote_ip private_ranges 100.64.0.0/10
         respond @outside 403
+        redir / /admin/
         reverse_proxy https://192.168.1.74 {
           transport http {
             tls_insecure_skip_verify
@@ -147,6 +148,7 @@ configs:
         # detected that the hop between Caddy and 8080 was insecure, so it would
         # revoke any API keys that were transmitted to `nas.*.zanbaldwin.com`.
         reverse_proxy https://host.docker.internal:8443 {
+          header_up Host {host}
           transport http {
             tls_insecure_skip_verify
           }

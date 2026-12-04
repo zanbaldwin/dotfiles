@@ -68,12 +68,19 @@ networks:
 secrets:
   dbpass:
     file: '/mnt/tank4/secrets/postgres/immich'
+  oauth2_client_secret:
+    file: '/mnt/tank4/secrets/immich/oauth2_client_secret'
 
 configs:
   immich:
+    # The following is not the configuration Immich runs, but simply a reference.
+    # This is because pulling secrets (SMTP; Oauth2) from other sources such as
+    # files or environment variables is something that the Immich developers have
+    # actively decided NOT to support, because reasons 🤷‍♀️
     content: |
       {
         "backup": {
+          "beta": false,
           "database": {
             "cronExpression": "0 02 * * *",
             "enabled": false,
@@ -83,19 +90,9 @@ configs:
         "ffmpeg": {
           "accel": "vaapi",
           "accelDecode": true,
-          "acceptedAudioCodecs": [
-            "aac",
-            "mp3",
-            "libopus"
-          ],
-          "acceptedContainers": [
-            "mov",
-            "ogg",
-            "webm"
-          ],
-          "acceptedVideoCodecs": [
-            "av1"
-          ],
+          "acceptedAudioCodecs": ["aac", "mp3", "opus"],
+          "acceptedContainers": ["mov", "ogg", "webm"],
+          "acceptedVideoCodecs": ["h264", "hevc", "av1"],
           "bframes": -1,
           "cqMode": "auto",
           "crf": 23,
@@ -103,10 +100,15 @@ configs:
           "maxBitrate": "0",
           "preferredHwDevice": "auto",
           "preset": "faster",
+          "realtime": {
+            "enabled": false,
+            "resolutions": [480, 720, 1080],
+            "videoCodecs": ["h264", "hevc"]
+          },
           "refs": 0,
           "targetAudioCodec": "aac",
           "targetResolution": "720",
-          "targetVideoCodec": "av1",
+          "targetVideoCodec": "hevc",
           "temporalAQ": false,
           "threads": 0,
           "tonemap": "hable",
@@ -119,87 +121,68 @@ configs:
           "fullsize": {
             "enabled": false,
             "format": "jpeg",
+            "progressive": false,
             "quality": 80
           },
           "preview": {
             "format": "jpeg",
+            "progressive": false,
             "quality": 80,
             "size": 1440
           },
           "thumbnail": {
             "format": "jpeg",
+            "progressive": false,
             "quality": 80,
             "size": 250
           }
         },
-        "job": {
-          "backgroundTask": {
-            "concurrency": 5
+        "integrityChecks": {
+          "checksumFiles": {
+            "cronExpression": "0 03 * * *",
+            "enabled": true,
+            "percentageLimit": 1,
+            "timeLimit": 3600000
           },
-          "faceDetection": {
-            "concurrency": 2
-          },
-          "library": {
-            "concurrency": 5
-          },
-          "metadataExtraction": {
-            "concurrency": 5
-          },
-          "migration": {
-            "concurrency": 5
-          },
-          "notifications": {
-            "concurrency": 5
-          },
-          "ocr": {
-            "concurrency": 1
-          },
-          "search": {
-            "concurrency": 5
-          },
-          "sidecar": {
-            "concurrency": 5
-          },
-          "smartSearch": {
-            "concurrency": 2
-          },
-          "thumbnailGeneration": {
-            "concurrency": 3
-          },
-          "videoConversion": {
-            "concurrency": 1
-          },
-          "workflow": {
-            "concurrency": 5
-          }
-        },
-        "library": {
-          "scan": {
-            "cronExpression": "0 4 * * *",
+          "missingFiles": {
+            "cronExpression": "0 03 * * *",
             "enabled": true
           },
-          "watch": {
-            "enabled": false
+          "untrackedFiles": {
+            "cronExpression": "0 03 * * *",
+            "enabled": true
           }
         },
-        "logging": {
-          "enabled": true,
-          "level": "warn"
+        "job": {
+          "backgroundTask": { "concurrency": 5 },
+          "editor": { "concurrency": 2 },
+          "faceDetection": { "concurrency": 2 },
+          "integrityCheck": { "concurrency": 1 },
+          "library": { "concurrency": 5 },
+          "metadataExtraction": { "concurrency": 2 },
+          "migration": { "concurrency": 5 },
+          "notifications": { "concurrency": 5 },
+          "ocr": { "concurrency": 1 },
+          "search": { "concurrency": 5 },
+          "sidecar": { "concurrency": 5 },
+          "smartSearch": { "concurrency": 2 },
+          "thumbnailGeneration": { "concurrency": 1 },
+          "videoConversion": { "concurrency": 1 },
+          "workflow": { "concurrency": 5 }
         },
+        "library": {
+            "scan": { "cronExpression": "0 4 * * *", "enabled": true },
+            "watch": { "enabled": false }
+        },
+        "logging": { "enabled": true, "level": "warn" },
         "machineLearning": {
           "availabilityChecks": {
             "enabled": true,
             "interval": 900000,
             "timeout": 2000
           },
-          "clip": {
-            "enabled": true,
-            "modelName": "ViT-SO400M-16-SigLIP2-384__webli"
-          },
-          "duplicateDetection": {
-            "enabled": true,
-            "maxDistance": 0.05
-          },
+          "clip": { "enabled": true, "modelName": "ViT-SO400M-16-SigLIP2-384__webli" },
+          "duplicateDetection": { "enabled": true, "maxDistance": 0.05 },
           "enabled": true,
           "facialRecognition": {
             "enabled": true,
@@ -215,9 +198,7 @@ configs:
             "minRecognitionScore": 0.8,
             "modelName": "LATIN__PP-OCRv5_mobile"
           },
-          "urls": [
-            "http://desktop.lan.zanbaldwin.com:3003"
-          ]
+          "urls": ["http://desktop.lan.zanbaldwin.com:3003"]
         },
         "map": {
           "darkStyle": "https://tiles.immich.cloud/v1/style/dark.json",
@@ -225,11 +206,10 @@ configs:
           "lightStyle": "https://tiles.immich.cloud/v1/style/light.json"
         },
         "metadata": {
-          "faces": {
-            "import": true
-          }
+          "faces": { "import": true }
         },
         "newVersionCheck": {
+          "channel": "stable",
           "enabled": true
         },
         "nightlyTasks": {
@@ -256,17 +236,21 @@ configs:
           }
         },
         "oauth": {
+          "accountManagementUrl": "",
+          "allowInsecureRequests": false,
           "autoLaunch": false,
-          "autoRegister": true,
-          "buttonText": "Login with OAuth",
-          "clientId": "",
-          "clientSecret": "",
+          "autoRegister": false,
+          "buttonText": "Login with PocketID",
+          "clientId": "b718818a-89df-4f6f-b4a7-66538af6e5b5",
+          "clientSecret": "[redacted]",
           "defaultStorageQuota": null,
-          "enabled": false,
-          "issuerUrl": "",
+          "enabled": true,
+          "endSessionEndpoint": "",
+          "issuerUrl": "https://auth.wan.zanbaldwin.com",
           "mobileOverrideEnabled": false,
           "mobileRedirectUri": "",
           "profileSigningAlgorithm": "none",
+          "prompt": "",
           "roleClaim": "immich_role",
           "scope": "openid email profile",
           "signingAlgorithm": "RS256",
@@ -275,12 +259,13 @@ configs:
           "timeout": 30000,
           "tokenEndpointAuthMethod": "client_secret_post"
         },
-        "passwordLogin": {
+        "passkey": {
+          "additionalDomains": ["https://photos.lan.zanbaldwin.com"],
+          "domain": "https://photos.wan.zanbaldwin.com",
           "enabled": true
         },
-        "reverseGeocoding": {
-          "enabled": true
-        },
+        "passwordLogin": { "enabled": true },
+        "reverseGeocoding": { "enabled": true },
         "server": {
           "externalDomain": "https://photos.lan.zanbaldwin.com",
           "loginPageMessage": "Fuck off, y'all",
@@ -298,14 +283,7 @@ configs:
             "welcomeTemplate": ""
           }
         },
-        "theme": {
-          "customCss": ""
-        },
-        "trash": {
-          "days": 30,
-          "enabled": true
-        },
-        "user": {
-          "deleteDelay": 7
-        }
+        "theme": { "customCss": "" },
+        "trash": { "days": 30, "enabled": true },
+        "user": { "deleteDelay": 7 }
       }

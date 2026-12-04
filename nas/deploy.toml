@@ -44,6 +44,7 @@ server = 'nas'
 linked_repo = 'dotfiles'
 file_paths = ['nas/apps/compose.auth.yaml']
 auto_pull = true
+extra_args = ['--remove-orphans']
 
 [[stack]]
 name = 'backup'
@@ -53,6 +54,7 @@ server = 'nas'
 linked_repo = 'dotfiles'
 file_paths = ['nas/apps/compose.backup.yaml']
 auto_pull = true
+extra_args = ['--remove-orphans']
 environment = """
 BACKREST_KEY_ID=[[BACKREST_KEY_ID]]
 BACKREST_ED25519_PRIV=[[BACKREST_ED25519_PRIV]]
@@ -66,6 +68,7 @@ after = ['network', 'data']
 server = 'nas'
 linked_repo = 'dotfiles'
 file_paths = ['nas/apps/compose.books.yaml']
+extra_args = ['--remove-orphans']
 
 [[stack]]
 name = 'data'
@@ -75,6 +78,7 @@ auto_pull = false
 run_build = true
 linked_repo = 'dotfiles'
 file_paths = ['nas/apps/compose.data.yaml']
+extra_args = ['--remove-orphans']
 
 [[stack]]
 name = 'drive'
@@ -83,6 +87,7 @@ after = ['network']
 server = 'nas'
 linked_repo = 'dotfiles'
 file_paths = ['nas/apps/compose.drive.yaml']
+extra_args = ['--remove-orphans']
 
 [[stack]]
 name = 'firefox'
@@ -91,6 +96,7 @@ after = ['network']
 server = 'nas'
 linked_repo = 'dotfiles'
 file_paths = ['nas/apps/compose.firefox.yaml']
+extra_args = ['--remove-orphans']
 
 [[stack]]
 name = 'git'
@@ -99,6 +105,7 @@ after = ['network', 'data']
 server = 'nas'
 linked_repo = 'dotfiles'
 file_paths = ['nas/apps/compose.git.yaml']
+extra_args = ['--remove-orphans']
 
 [[stack]]
 name = 'location'
@@ -107,6 +114,7 @@ after = ['network', 'data']
 server = 'nas'
 linked_repo = 'dotfiles'
 file_paths = ['nas/apps/compose.location.yaml']
+extra_args = ['--remove-orphans']
 
 [[stack]]
 name = 'mail'
@@ -115,6 +123,7 @@ after = ['network']
 server = 'nas'
 linked_repo = 'dotfiles'
 file_paths = ['nas/apps/compose.mail.yaml']
+extra_args = ['--remove-orphans']
 
 [[stack]]
 name = 'monitoring'
@@ -123,6 +132,7 @@ after = ['network']
 server = 'nas'
 linked_repo = 'dotfiles'
 file_paths = ['nas/apps/compose.monitoring.yaml']
+extra_args = ['--remove-orphans']
 
 [[stack]]
 name = 'music'
@@ -131,6 +141,7 @@ after = ['network']
 server = 'nas'
 linked_repo = 'dotfiles'
 file_paths = ['nas/apps/compose.music.yaml']
+extra_args = ['--remove-orphans']
 
 [[stack]]
 name = 'network'
@@ -140,6 +151,7 @@ auto_pull = false
 run_build = true
 linked_repo = 'dotfiles'
 file_paths = ['nas/apps/compose.network.yaml']
+extra_args = ['--remove-orphans']
 
 [[stack]]
 name = 'notes'
@@ -148,6 +160,7 @@ after = ['network', 'data']
 server = 'nas'
 linked_repo = 'dotfiles'
 file_paths = ['nas/apps/compose.notes.yaml']
+extra_args = ['--remove-orphans']
 
 [[stack]]
 name = 'photos'
@@ -156,6 +169,7 @@ after = ['network', 'data']
 server = 'nas'
 linked_repo = 'dotfiles'
 file_paths = ['nas/apps/compose.photos.yaml']
+extra_args = ['--remove-orphans']
 
 [[stack]]
 name = 'rawr'
@@ -164,6 +178,7 @@ after = ['network']
 server = 'nas'
 linked_repo = 'dotfiles'
 file_paths = ['nas/apps/compose.rawr.yaml']
+extra_args = ['--remove-orphans']
 
 [[stack]]
 name = 'rex'
@@ -174,6 +189,7 @@ auto_pull = false
 run_build = true
 linked_repo = 'dotfiles'
 file_paths = ['nas/apps/compose.rex.yaml']
+extra_args = ['--remove-orphans']
 
 [[stack]]
 name = 'rotter'
@@ -182,6 +198,7 @@ after = ['network']
 server = 'nas'
 linked_repo = 'dotfiles'
 file_paths = ['nas/apps/compose.rotter.yaml']
+extra_args = ['--remove-orphans']
 
 [[stack]]
 name = 'sites'
@@ -190,6 +207,7 @@ after = ['network']
 server = 'nas'
 linked_repo = 'dotfiles'
 file_paths = ['nas/apps/compose.sites.yaml']
+extra_args = ['--remove-orphans']
 
 ## System
 

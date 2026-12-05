@@ -6,6 +6,7 @@
     "timezone": "Europe/Amsterdam",
     "includePaths": [
         "nas/apps/**",
+        "nas/scripts/runner-setup.sh",
         "stow/localhost/code/**"
     ],
     "pinDigests": true,
@@ -41,6 +42,19 @@
                 "local-image"
             ],
             "pinDigests": false
+        },
+        {
+            "description": "Beszel hub, agent image and runner VM agent update together, so their versions stay the same.",
+            "matchPackageNames": [
+                "henrygd/beszel",
+                "henrygd/beszel-agent"
+            ],
+            "matchUpdateTypes": [
+                "major",
+                "minor",
+                "patch"
+            ],
+            "groupName": "Beszel"
         }
     ],
     "customManagers": [
@@ -80,6 +94,19 @@
             ],
             "depNameTemplate": "anki",
             "datasourceTemplate": "pypi"
+        },
+        {
+            "description": "Beszel agent version in the runner VM setup script.",
+            "customType": "regex",
+            "managerFilePatterns": [
+                "/(^|/)runner-setup\\.sh$/"
+            ],
+            "matchStrings": [
+                "BESZEL_VERSION='(?<currentValue>[^']+)'"
+            ],
+            "depNameTemplate": "henrygd/beszel",
+            "datasourceTemplate": "github-releases",
+            "extractVersionTemplate": "^v(?<version>.+)$"
         }
     ]
 }

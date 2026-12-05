@@ -9,6 +9,7 @@ set -euo pipefail
 
 FORGEJO_URL='https://git.lan.zanbaldwin.com/'
 FORGEJO_GPG_KEY='EB114F5E6C0DC2BCDD183550A4B61A2DC5923710'
+RUNNER_REPOSITORY='https://code.forgejo.org/forgejo/runner.git'
 BESZEL_HUB_URL='https://stats.lan.zanbaldwin.com'
 BESZEL_VERSION='0.21.2'
 
@@ -52,6 +53,17 @@ ask() {
     else
         read -rp "${PROMPT}: " "${NAME?}"
     fi
+}
+
+# Copy of toolbox/stable-version.sh: this script must run on its own.
+function remote_stable_version {
+    git -c 'versionsort.suffix=-' ls-remote --tags --sort='v:refname' "${1}" \
+       | \grep -v '\^' \
+       | \grep -P -e '\d+\.\d+' \
+       | \grep -P -v 'alpha|ALPHA|beta|BETA|rc|RC|-' \
+       | cut -d'/' -f3 \
+       | sort --version-sort \
+       | tail -n1
 }
 
 require() {
@@ -102,6 +114,11 @@ SSH_CHANGED='false'
 RUNNER_CHANGED='false'
 BESZEL_CHANGED='false'
 
+echo '==> Packages'
+export DEBIAN_FRONTEND='noninteractive'
+apt-get update
+apt-get install -y ca-certificates curl gnupg git openssh-server
+
 echo '==> SSH: key login only'
 printf '%s\n' 'PasswordAuthentication no' 'KbdInteractiveAuthentication no' 'PermitRootLogin no' \
     > "${WORKDIR}/10-hardening.conf"
@@ -112,8 +129,6 @@ if [ "${SSH_CHANGED}" = 'true' ]; then
 fi
 
 echo '==> Docker'
-apt-get update
-apt-get install -y ca-certificates curl gnupg jq
 install -m 0755 -d '/etc/apt/keyrings'
 curl -fsSL 'https://download.docker.com/linux/debian/gpg' -o "${WORKDIR}/docker.asc"
 put_file "${WORKDIR}/docker.asc" '/etc/apt/keyrings/docker.asc' 0644 root:root
@@ -125,9 +140,11 @@ apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin
 
 echo '==> Forgejo runner'
 ARCH="$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')"
-RUNNER_VERSION="$(curl -fsSL 'https://data.forgejo.org/api/v1/repos/forgejo/runner/releases/latest' | jq -r '.name' | cut -c 2-)"
+RUNNER_VERSION="$(remote_stable_version "${RUNNER_REPOSITORY}")"
+RUNNER_VERSION="${RUNNER_VERSION#v}"
+require RUNNER_VERSION 'Forgejo runner version'
 RUNNER_URL="https://code.forgejo.org/forgejo/runner/releases/download/v${RUNNER_VERSION}/forgejo-runner-${RUNNER_VERSION}-linux-${ARCH}"
-echo "Latest version: ${RUNNER_VERSION}"
+echo "Latest stable version: ${RUNNER_VERSION}"
 curl -fsSL "${RUNNER_URL}" -o "${WORKDIR}/forgejo-runner"
 curl -fsSL "${RUNNER_URL}.asc" -o "${WORKDIR}/forgejo-runner.asc"
 export GNUPGHOME="${WORKDIR}/gnupg"
@@ -149,7 +166,7 @@ log:
 runner:
   file: '/home/runner/.runner'
   capacity: 1
-  timeout: '3h'
+  timeout: '1h'
   labels:
     - 'ubuntu:docker://git.lan.zanbaldwin.com/actions/runner-images:ubuntu'
     - 'rust:docker://git.lan.zanbaldwin.com/actions/runner-images:rust'
@@ -175,7 +192,8 @@ cat > "${WORKDIR}/forgejo-runner.service" <<'EOF'
 [Unit]
 Description=Forgejo Runner
 Documentation=https://forgejo.org/docs/latest/admin/actions/
-After=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
 Requires=docker.service
 
 [Service]

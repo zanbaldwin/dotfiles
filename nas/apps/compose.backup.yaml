@@ -2,7 +2,7 @@ name: 'backup'
 services:
 
   resticprofile:
-    image: 'creativeprojects/resticprofile:0.35.0@sha256:682ae9765697317e40553ac92c3097160ff4bfa07b77db783a18490223e41722'
+    image: 'creativeprojects/resticprofile:0.35.0@sha256:9c418ea84189c9ac10858c46ca6c81d6d174e973d8cd026ab74f1d895223e6e5'
     restart: 'unless-stopped'
     hostname: 'resticprofile'
     cap_drop: ['ALL']

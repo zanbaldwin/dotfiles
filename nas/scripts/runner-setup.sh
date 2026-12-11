@@ -111,6 +111,8 @@ if [ "${BESZEL}" = 'true' ]; then
 fi
 
 SSH_CHANGED='false'
+DOCKER_CHANGED='false'
+CLEANUP_CHANGED='false'
 RUNNER_CHANGED='false'
 BESZEL_CHANGED='false'
 
@@ -118,6 +120,7 @@ echo '==> Packages'
 export DEBIAN_FRONTEND='noninteractive'
 apt-get update
 apt-get install -y ca-certificates curl gnupg git openssh-server
+apt-get upgrade -y
 
 echo '==> SSH: key login only'
 printf '%s\n' 'PasswordAuthentication no' 'KbdInteractiveAuthentication no' 'PermitRootLogin no' \
@@ -137,6 +140,60 @@ echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.
 put_file "${WORKDIR}/docker.list" '/etc/apt/sources.list.d/docker.list' 0644 root:root
 apt-get update
 apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin
+printf '%s\n' '{"builder": {"gc": {"enabled": true, "defaultKeepStorage": "3GB"}}}' > "${WORKDIR}/daemon.json"
+put_file "${WORKDIR}/daemon.json" '/etc/docker/daemon.json' 0644 root:root DOCKER_CHANGED
+if [ "${DOCKER_CHANGED}" = 'true' ]; then
+    systemctl restart docker
+fi
+
+echo '==> Disk cleanup'
+cat > "${WORKDIR}/runner-cleanup" <<'EOF'
+#!/bin/bash
+set -euo pipefail
+
+THRESHOLD=80
+usage() { df --output=pcent '/var/lib/docker' | tail -n1 | tr -dc '0-9'; }
+
+[ "$(usage)" -ge "${THRESHOLD}" ] || exit 0
+echo "Disk at $(usage)%: removing unused Docker data older than 24h"
+docker container prune -f --filter 'until=1h'
+docker image prune -af --filter 'until=24h'
+docker builder prune -af --filter 'until=24h'
+
+[ "$(usage)" -ge "${THRESHOLD}" ] || exit 0
+echo "Disk still at $(usage)%: removing all unused Docker data and old cache blobs"
+docker image prune -af
+docker builder prune -af
+if [ -d '/home/runner/cache/cache' ]; then
+    find '/home/runner/cache/cache' -type f -mtime +3 -delete
+fi
+EOF
+put_file "${WORKDIR}/runner-cleanup" '/usr/local/sbin/runner-cleanup' 0755 root:root CLEANUP_CHANGED
+
+cat > "${WORKDIR}/runner-cleanup.service" <<'EOF'
+[Unit]
+Description=Free disk space on the Forgejo runner when usage is high
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/runner-cleanup
+EOF
+put_file "${WORKDIR}/runner-cleanup.service" '/etc/systemd/system/runner-cleanup.service' 0644 root:root CLEANUP_CHANGED
+
+cat > "${WORKDIR}/runner-cleanup.timer" <<'EOF'
+[Unit]
+Description=Check Forgejo runner disk usage every 15 minutes
+
+[Timer]
+OnCalendar=*:0/15
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
+put_file "${WORKDIR}/runner-cleanup.timer" '/etc/systemd/system/runner-cleanup.timer' 0644 root:root CLEANUP_CHANGED
 
 echo '==> Forgejo runner'
 ARCH="$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')"
@@ -277,8 +334,9 @@ apply_service() {
 
 echo '==> Services'
 systemctl daemon-reload
-SERVICES=('forgejo-runner')
+SERVICES=('forgejo-runner' 'runner-cleanup.timer')
 apply_service forgejo-runner "${RUNNER_CHANGED}"
+apply_service runner-cleanup.timer "${CLEANUP_CHANGED}"
 if [ "${BESZEL}" = 'true' ]; then
     SERVICES+=('beszel-agent')
     apply_service beszel-agent "${BESZEL_CHANGED}"

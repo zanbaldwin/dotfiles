@@ -5,6 +5,6 @@
 set -eu
 for file in /run/secrets/*; do
     [ -f "${file}" ] || continue
-    export "$(basename "${file}")=$(cat "${file}")"
+    export "$(basename "${file}")=$(cat "${file}" | tr -d '\n')"
 done
 exec "$@"

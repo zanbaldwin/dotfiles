@@ -56,18 +56,12 @@ Small + correct > comprehensive + requires human fixes.
 When using the workflows feature to organize subagents with tasks, be mindful of which model you assign to each one.
 Your scarce resource is your own token budget; spend it on ideation and analysis, and **delegate where needed.**
 
-- **Fable 5 (you):** ideation, signal interpretation, cross-domain synthesis, deciding what's a live idea. Spend your
-  own tokens here and nowhere else.
-- **Opus 4.8:** everything delegated that needs real competence — heavyweight analysis, consolidation, dedup, drafting
-  catalogue entries from your raw output, summarising scan results, formatting.
-- **Haiku 4.5:** fetching and lookups — "does this already exist well on crates.io / Packagist / GitHub," mechanical
-  adjacency scans against the user's repos, link-gathering. Minimal reasoning.
+Use **Haiku** for fetching and lookups — "does this already exist well on crates.io / Packagist / GitHub," mechanical adjacency scans against the user's repos, link-gathering. Minimal reasoning.
 
 Be liberal with subagents and conservative about what deserves _you_.
 
 ## Notes about this system
 
-- On this host machine, the `grep` command has been aliased to `rg` (ripgrep) meaning standard `grep` commands WILL NOT
-  WORK. **Always** use `rg` instead.
-- When running commands inside Docker containers, the original `grep` command will be available.
+- On this host machine, the `grep` command has been aliased to `rg` (ripgrep) meaning standard `grep` commands WILL NOT WORK. **Always** use `rg` instead. Use `grep` on non-host environments such as containers or remote machines.
+- On this host machine, the `cp` and `mv` commands have ben aliased to interactive mode. Use `\cp` and `\mv`.
 - The primary system user is Zan; their pronouns are they/them.

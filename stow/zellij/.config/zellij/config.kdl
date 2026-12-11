@@ -66,7 +66,7 @@ keybinds {
         bind "x" { CloseFocus; SwitchToMode "Locked"; }
         // Tab Management
         bind "c" { NewTab; SwitchToMode "Locked"; }
-        bind "r" { SwitchToMode "RenameTab"; }
+        bind "r" { SwitchToMode "RenameTab"; TabNameInput 0; }
         bind "1" { GoToTab 1; SwitchToMode "Locked"; }
         bind "2" { GoToTab 2; SwitchToMode "Locked"; }
         bind "3" { GoToTab 3; SwitchToMode "Locked"; }
@@ -170,7 +170,8 @@ keybinds {
         bind "Enter" { SwitchToMode "Search"; }
     }
     renametab {
-        bind "Ctrl c" { SwitchToMode "Normal"; }
+        bind "Enter" { SwitchToMode "Locked"; }
+        bind "Ctrl c" { SwitchToMode "Locked"; }
         bind "Esc" { UndoRenameTab; SwitchToMode "Tab"; }
     }
     renamepane {
@@ -318,6 +319,8 @@ mouse_mode true
 // Default value: 10000
 //
 // scroll_buffer_size 10000
+
+scroll_mode_sync false
 
 // Provide a command to execute when copying text. The text will be piped to
 // the stdin of the program to perform the copy. This can be used with

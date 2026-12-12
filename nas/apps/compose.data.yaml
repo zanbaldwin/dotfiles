@@ -118,7 +118,7 @@ services:
   #   0    Open Archiver (cannot be changed)
   #   1    Immich
   #   2-5  Dawarich (cache, Sidekiq, Action Cable, Rack::Attack)
-  #   6    Standard Notes
+  #   6    Reitti (Trial)
   valkey:
     image: 'valkey/valkey:9.2-alpine@sha256:ae04a5023e8dcdcf6aee74542ca38e1e55769bad888e7b2fb99c232b6a63b21a'
     restart: 'unless-stopped'

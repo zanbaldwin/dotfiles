@@ -1,0 +1,107 @@
+name: 'geo'
+services:
+
+  # Database Setup
+  # ==============
+  #   CREATE USER geopulse WITH ENCRYPTED PASSWORD '<password>';
+  #   CREATE DATABASE geopulse;
+  #   \c geopulse
+  #   ALTER DATABASE geopulse OWNER TO geopulse;
+  #   ALTER SCHEMA public OWNER TO geopulse;
+  #   CREATE EXTENSION IF NOT EXISTS postgis;
+  #
+  # Setup (the backend runs as UID 1001):
+  #   printf '%s' '<password>' | sudo tee '/mnt/tank4/secrets/postgres/geopulse' >'/dev/null'
+  #   openssl rand -base64 32 | tr -d '\n' | sudo tee '/mnt/tank4/secrets/geopulse/ai_key' >'/dev/null'
+  #   sudo chown 1001:0 '/mnt/tank4/secrets/postgres/geopulse' '/mnt/tank4/secrets/geopulse/ai_key'
+  #
+  # After first login, in the web UI:
+  #   - Settings > Location Sources > Add New Source > Overland: set a token.
+  #   - Overland: endpoint `https://geo.wan.zanbaldwin.com/api/v1/gps/ingest/overland`
+  #     and the same token as the Access Token.
+  backend:
+    image: 'tess1o/geopulse-backend:2.5.1-native@sha256:9e467a5aff37d602221116cb74e6e2b82e4593d6260b745c69eee9659c8453c4'
+    restart: 'unless-stopped'
+    init: true
+    cap_drop: ['ALL']
+    deploy:
+      resources:
+        limits:
+          memory: '512M'
+    networks: ['default', 'database', 'location']
+    secrets:
+      - source: 'dbpass'
+        target: 'GEOPULSE_POSTGRES_PASSWORD'
+      - source: 'ai_key'
+        target: 'ai_key'
+    configs:
+      - source: 'envsecrets'
+        target: '/envsecrets.sh'
+        mode: 0555
+    # GeoPulse has no `_FILE` variables, so the wrapper exports the password.
+    entrypoint: ['/bin/sh', '/envsecrets.sh', 'geopulse']
+    environment:
+      TZ: 'Europe/Amsterdam'
+      GEOPULSE_POSTGRES_HOST: 'postgres'
+      GEOPULSE_POSTGRES_PORT: '5432'
+      GEOPULSE_POSTGRES_DB: 'geopulse'
+      GEOPULSE_POSTGRES_URL: 'jdbc:postgresql://postgres:5432/geopulse'
+      GEOPULSE_POSTGRES_USERNAME: 'geopulse'
+      GEOPULSE_AI_ENCRYPTION_KEY_LOCATION: 'file:/run/secrets/ai_key'
+      GEOPULSE_PUBLIC_BASE_URL: 'https://geo.wan.zanbaldwin.com'
+      GEOPULSE_CORS_ENABLED: 'false'
+      GEOPULSE_COOKIE_DOMAIN: ''
+      GEOPULSE_AUTH_SECURE_COOKIES: 'true'
+      # The default is the public Nominatim server.
+      GEOPULSE_GEOCODING_PRIMARY_PROVIDER: 'photon'
+      GEOPULSE_GEOCODING_PHOTON_URL: 'http://photon:2322'
+      GEOPULSE_GEOCODING_DELAY_MS: '100'
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://localhost:8080/api/v1/system/health']
+      interval: '10s'
+      timeout: '5s'
+      retries: 20
+      start_period: '10s'
+
+  # Nginx: serves the UI and proxies `/api` to the backend. Listens on 8080
+  # when not running as root.
+  ui:
+    image: 'tess1o/geopulse-ui:2.5.1@sha256:5052a3c4de1bc0dd87bcc5cae83e8474790e28b8c025ad4f4f05c402ea86a272'
+    restart: 'unless-stopped'
+    user: '1000:1000'
+    cap_drop: ['ALL']
+    deploy:
+      resources:
+        limits:
+          memory: '64M'
+    networks: ['default', 'proxy']
+    labels:
+      caddy: 'geo.wan.zanbaldwin.com, geo.lan.zanbaldwin.com'
+      caddy.import: 'app {{upstreams 8080}}'
+    environment:
+      GEOPULSE_BACKEND_URL: 'http://backend:8080'
+      CLIENT_MAX_BODY_SIZE: '200M'
+    depends_on:
+      backend:
+        condition: 'service_healthy'
+
+networks:
+  default: {}
+  database:
+    external: true
+  proxy:
+    external: true
+  # The Photon geocoder from the `location` stack.
+  location:
+    external: true
+    name: 'location'
+
+secrets:
+  dbpass:
+    file: '/mnt/tank4/secrets/postgres/geopulse'
+  ai_key:
+    file: '/mnt/tank4/secrets/geopulse/ai_key'
+
+configs:
+  envsecrets:
+    file: '../../scripts/envsecrets.sh'

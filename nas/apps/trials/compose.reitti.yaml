@@ -1,0 +1,93 @@
+name: 'reitti'
+services:
+  # Database Setup
+  # ==============
+  #   CREATE USER reitti WITH ENCRYPTED PASSWORD '<password>';
+  #   CREATE DATABASE reitti;
+  #   \c reitti
+  #   ALTER DATABASE reitti OWNER TO reitti;
+  #   ALTER SCHEMA public OWNER TO reitti;
+  #   CREATE EXTENSION IF NOT EXISTS postgis;
+  #
+  # Setup:
+  #   printf '%s' '<password>' | sudo tee '/mnt/tank4/secrets/postgres/reitti' >'/dev/null'
+  #   sudo chown 1000:1000 '/mnt/tank4/secrets/postgres/reitti'
+  #   mkdir -p /mnt/fast/apps/reitti/{data,tiles} && chown -R 1000:1000 /mnt/fast/apps/reitti
+  #
+  # After first login, in the web UI:
+  #   - Settings > Geocoding: add Photon at `http://photon:2322` and disable
+  #     the default Paikka provider, which sends coordinates to a public server.
+  #   - Settings > API Tokens: create a token with a Device attached.
+  #   - Settings > Integrations: copy the Overland endpoint URL into Overland.
+  reitti:
+    image: 'dedicatedcode/reitti:5.13.4@sha256:899610c922740468b3a427002c4a3d25fa9fad042c9b32000a74b98bf064986c'
+    restart: 'unless-stopped'
+    # The image already runs the app as UID 1000. Running as that user directly
+    # skips the root entrypoint path, which installs packages on every start.
+    user: '1000:1000'
+    cap_drop: ['ALL']
+    deploy:
+      resources:
+        limits:
+          memory: '1G'
+    networks: ['default', 'proxy', 'database', 'cache', 'location']
+    labels:
+      caddy: 'reitti.wan.zanbaldwin.com, reitti.lan.zanbaldwin.com'
+      caddy.import: 'app {{upstreams 8080}}'
+    # No healthcheck: Reitti does not document a health endpoint.
+    environment:
+      TZ: 'Europe/Amsterdam'
+      JAVA_OPTS: '-Xmx512m -Xms256m'
+      ADVERTISE_URI: 'https://reitti.wan.zanbaldwin.com'
+      POSTGIS_HOST: 'postgres'
+      POSTGIS_PORT: '5432'
+      POSTGIS_DB: 'reitti'
+      POSTGIS_USER: 'reitti'
+      POSTGIS_PASSWORD_FILE: '/run/secrets/dbpass'
+      REDIS_HOST: 'valkey'
+      REDIS_PORT: '6379'
+      REDIS_DATABASE: '6'
+      TILES_CACHE: 'http://tile-cache'
+    secrets:
+      - 'dbpass'
+    volumes:
+      - type: 'bind'
+        source: '/mnt/fast/apps/reitti/data'
+        target: '/data'
+        read_only: false
+    depends_on:
+      - 'tile-cache'
+
+  # Caching proxy for the map tiles and styles that the Reitti UI loads.
+  tile-cache:
+    image: 'dedicatedcode/reitti-tile-cache:5.13.4@sha256:8dd2e182919fa9511ac3b1add28bb05b08c759bce474913baa02916f1f7f2a11'
+    restart: 'unless-stopped'
+    cap_drop: ['ALL']
+    cap_add: ['CHOWN', 'DAC_OVERRIDE', 'SETUID', 'SETGID', 'NET_BIND_SERVICE']
+    deploy:
+      resources:
+        limits:
+          memory: '128M'
+    networks: ['default']
+    volumes:
+      - type: 'bind'
+        source: '/mnt/fast/apps/reitti/tiles'
+        target: '/var/cache/nginx'
+        read_only: false
+
+networks:
+  default: {}
+  cache:
+    external: true
+  database:
+    external: true
+  proxy:
+    external: true
+  # The Photon geocoder from the `location` stack.
+  location:
+    external: true
+    name: 'location'
+
+secrets:
+  dbpass:
+    file: '/mnt/tank4/secrets/postgres/reitti'

@@ -1,7 +1,7 @@
 name: 'overland'
 services:
-  # Receives Overland batches and sends each one to Dawarich, GeoPulse and
-  # Reitti. Only the Dawarich response goes back to Overland, so a failing
+  # Receives Overland batches and sends each one to Dawarich and GeoPulse. Only
+  # the Dawarich response goes back to Overland, so a failing
   # trial app never makes Overland retry. Copies to the trial apps are best
   # effort: failures show in the logs, and those points are not sent again.
   #
@@ -11,7 +11,6 @@ services:
   # where `<name>` and `<key>` are:
   #   dawarich   Dawarich > Account > API Key
   #   geopulse   GeoPulse > Settings > Location Sources > Overland token
-  #   reitti     Reitti > Settings > API Tokens (with a Device attached)
   #
   # Overland: endpoint `https://overland.wan.zanbaldwin.com/overland`, and the
   # contents of `/mnt/tank4/secrets/overland/token` as the Access Token.
@@ -35,8 +34,6 @@ services:
         target: 'DAWARICH_API_KEY'
       - source: 'geopulse'
         target: 'GEOPULSE_TOKEN'
-      - source: 'reitti'
-        target: 'REITTI_TOKEN'
     configs:
       - source: 'envsecrets'
         target: '/envsecrets.sh'
@@ -65,8 +62,6 @@ secrets:
     file: '/mnt/tank4/secrets/overland/dawarich'
   geopulse:
     file: '/mnt/tank4/secrets/overland/geopulse'
-  reitti:
-    file: '/mnt/tank4/secrets/overland/reitti'
 
 configs:
   envsecrets:
@@ -95,7 +90,6 @@ configs:
             return 401;
           }
           mirror /mirror/geopulse;
-          mirror /mirror/reitti;
           set $$upstream "http://dawarich:3000/api/v1/overland/batches?api_key=$${DAWARICH_API_KEY}";
           proxy_pass $$upstream;
           proxy_set_header Host 'location.lan.zanbaldwin.com';
@@ -110,13 +104,6 @@ configs:
           set $$upstream "http://geopulse:8080/api/v1/gps/ingest/overland";
           proxy_pass $$upstream;
           proxy_set_header Authorization "Bearer $${GEOPULSE_TOKEN}";
-        }
-
-        location = /mirror/reitti {
-          internal;
-          set $$upstream "http://reitti:8080/api/v1/ingest/overland?token=$${REITTI_TOKEN}";
-          proxy_pass $$upstream;
-          proxy_set_header Authorization '';
         }
 
         location / {

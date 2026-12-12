@@ -9,6 +9,7 @@ services:
   #   ALTER DATABASE geopulse OWNER TO geopulse;
   #   ALTER SCHEMA public OWNER TO geopulse;
   #   CREATE EXTENSION IF NOT EXISTS postgis;
+  #   CREATE EXTENSION IF NOT EXISTS postgis_topology;
   #
   # Setup (the backend runs as UID 1001):
   #   printf '%s' '<password>' | sudo tee '/mnt/tank4/secrets/postgres/geopulse' >'/dev/null'
@@ -61,6 +62,14 @@ services:
       GEOPULSE_GEOCODING_PRIMARY_PROVIDER: 'photon'
       GEOPULSE_GEOCODING_PHOTON_URL: 'http://photon:2322'
       GEOPULSE_GEOCODING_DELAY_MS: '100'
+      # Features that send coordinates or viewed areas to third parties.
+      # Values saved in the Admin UI override these.
+      GEOPULSE_GEOCODING_NOMINATIM_ENABLED: 'false'
+      GEOPULSE_WEATHER_ENABLED: 'false'
+      GEOPULSE_POI_ENABLED: 'false'
+      GEOPULSE_PANORAMAX_ENABLED: 'false'
+      # Skips the landing page, which calls the GitHub API from the browser.
+      GEOPULSE_AUTH_GUEST_ROOT_REDIRECT_TO_LOGIN_ENABLED: 'true'
     healthcheck:
       test: ['CMD', 'curl', '-f', 'http://localhost:8080/api/v1/system/health']
       interval: '10s'
@@ -86,6 +95,8 @@ services:
     environment:
       GEOPULSE_BACKEND_URL: 'http://backend:8080'
       CLIENT_MAX_BODY_SIZE: '200M'
+      # Docker DNS only; the default also lists 8.8.8.8.
+      OSM_RESOLVER: '127.0.0.11'
     depends_on:
       backend:
         condition: 'service_healthy'

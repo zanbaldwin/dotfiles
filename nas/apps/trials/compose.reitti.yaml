@@ -47,7 +47,11 @@ services:
       REDIS_HOST: 'valkey'
       REDIS_PORT: '6379'
       REDIS_DATABASE: '6'
+      # Empty makes the browser fetch tiles directly instead.
       TILES_CACHE: 'http://tile-cache'
+      # Empty removes the Panoramax layer, which sends viewed areas to api.panoramax.xyz.
+      PANORAMAX_BASE_URL: ''
+      REITTI_NOTIFICATIONS_UPDATE_CHECK_ENABLED: 'false'
     secrets:
       - 'dbpass'
     volumes:

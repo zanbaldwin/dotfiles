@@ -28,7 +28,12 @@ services:
       resources:
         limits:
           memory: '512M'
-    networks: ['default', 'database', 'location']
+    networks:
+      default: {}
+      database: {}
+      # The `overland` fan-out proxy reaches the backend by this alias.
+      location:
+        aliases: ['geopulse']
     secrets:
       - source: 'dbpass'
         target: 'GEOPULSE_POSTGRES_PASSWORD'

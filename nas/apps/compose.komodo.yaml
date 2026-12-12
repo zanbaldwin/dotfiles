@@ -40,12 +40,13 @@ services:
       KOMODO_INIT_ADMIN_PASSWORD_FILE: '/run/secrets/admin_password'
       KOMODO_WEBHOOK_SECRET_FILE: '/run/secrets/webhook_secret'
       KOMODO_JWT_SECRET_FILE: '/run/secrets/jwt_secret'
+      KOMODO_ENCRYPTION_KEY_FILE: '/run/secrets/encryption_key'
       KOMODO_OIDC_ENABLED: 'true'
       KOMODO_OIDC_PROVIDER: 'https://auth.wan.zanbaldwin.com'
       KOMODO_OIDC_CLIENT_ID_FILE: '/run/secrets/client_id'
       KOMODO_OIDC_CLIENT_SECRET_FILE: '/run/secrets/client_secret'
       KOMODO_ENABLE_NEW_USERS: 'false'
-    secrets: ['db_password', 'admin_password', 'webhook_secret', 'jwt_secret', 'client_id', 'client_secret']
+    secrets: ['db_password', 'admin_password', 'webhook_secret', 'jwt_secret', 'encryption_key', 'client_id', 'client_secret']
     networks: ['default', 'proxy']
     ports:
       - target: 9120
@@ -109,6 +110,8 @@ secrets:
     file: '/mnt/tank4/secrets/komodo/webhook_secret'
   jwt_secret:
     file: '/mnt/tank4/secrets/komodo/jwt_secret'
+  encryption_key:
+    file: '/mnt/tank4/secrets/komodo/encryption_key'
   client_id:
     file: '/mnt/tank4/secrets/komodo/client_id'
   client_secret:

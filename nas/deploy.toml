@@ -147,15 +147,6 @@ server = 'nas'
 linked_repo = 'dotfiles'
 file_paths = ['nas/apps/trials/compose.geo.yaml']
 extra_args = ['--remove-orphans']
-[[stack]]
-name = 'reitti'
-after = ['network', 'data', 'location']
-tags = ['nas', 'service']
-[stack.config]
-server = 'nas'
-linked_repo = 'dotfiles'
-file_paths = ['nas/apps/trials/compose.reitti.yaml']
-extra_args = ['--remove-orphans']
 
 [[stack]]
 name = 'mail'

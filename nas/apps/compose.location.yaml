@@ -249,8 +249,6 @@ services:
   #   https://maps.lan.zanbaldwin.com/{z}/{x}/{y}.mvt
   # GeoPulse: Profile > Timeline Display > Custom Map Style URL
   #   https://maps.lan.zanbaldwin.com/style.json
-  # Reitti: Settings > Map Styles > vector style URL, with tile proxying off
-  #   http://basemap:8080/style.json
   basemap:
     image: 'caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0'
     restart: 'unless-stopped'
@@ -314,7 +312,7 @@ configs:
       }
 
       :8080 {
-        @cors header_regexp Origin ^https://(location|geo|reitti|maps)\.(lan|wan)\.zanbaldwin\.com$$
+        @cors header_regexp Origin ^https://(location|geo|maps)\.(lan|wan)\.zanbaldwin\.com$$
         header @cors {
           defer
           Access-Control-Allow-Origin {header.Origin}

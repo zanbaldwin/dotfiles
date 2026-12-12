@@ -230,7 +230,6 @@ services:
       - 'serve'
       - '/data'
       - '--port=8080'
-      - '--cors=https://location.lan.zanbaldwin.com,https://location.wan.zanbaldwin.com'
       - '--public-url=https://maps.lan.zanbaldwin.com'
     volumes:
       - type: 'bind'
@@ -242,8 +241,16 @@ services:
   # then `regions`, then `world`, moving on when an archive has no tile (204).
   # Every other path passes through to `tiles` unchanged.
   #
+  # It also serves a MapLibre style for those tiles at `/style.json`, with its
+  # fonts and icons under `/fonts/` and `/sprites/` (from
+  # `nas/scripts/update-map-assets.sh`), and sets CORS for the map clients.
+  #
   # Dawarich: Map settings > Custom basemap URL
   #   https://maps.lan.zanbaldwin.com/{z}/{x}/{y}.mvt
+  # GeoPulse: Profile > Timeline Display > Custom Map Style URL
+  #   https://maps.lan.zanbaldwin.com/style.json
+  # Reitti: Settings > Map Styles > vector style URL, with tile proxying off
+  #   http://basemap:8080/style.json
   basemap:
     image: 'caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0'
     restart: 'unless-stopped'
@@ -258,6 +265,13 @@ services:
     configs:
       - source: 'basemap'
         target: '/etc/caddy/Caddyfile'
+      - source: 'style'
+        target: '/srv/style/style.json'
+    volumes:
+      - type: 'bind'
+        source: '/mnt/fast/apps/dawarich/basemap'
+        target: '/srv/assets'
+        read_only: true
     networks: ['default', 'proxy']
     labels:
       caddy: 'maps.wan.zanbaldwin.com, maps.lan.zanbaldwin.com, tiles.wan.zanbaldwin.com, tiles.lan.zanbaldwin.com'
@@ -289,6 +303,8 @@ secrets:
 configs:
   envsecrets:
     file: '../scripts/envsecrets.sh'
+  style:
+    file: '../data/basemap/style.json'
   basemap:
     content: |
       {
@@ -298,6 +314,21 @@ configs:
       }
 
       :8080 {
+        @cors header_regexp Origin ^https://(location|geo|reitti|maps)\.(lan|wan)\.zanbaldwin\.com$$
+        header @cors {
+          defer
+          Access-Control-Allow-Origin {header.Origin}
+          Vary Origin
+        }
+        handle /style.json {
+          root * /srv/style
+          file_server
+        }
+        @assets path /fonts/* /sprites/*
+        handle @assets {
+          root * /srv/assets
+          file_server
+        }
         @tile path_regexp tile ^/(\d+/\d+/\d+\.mvt)$$
         handle @tile {
           rewrite * /nl/{re.tile.1}

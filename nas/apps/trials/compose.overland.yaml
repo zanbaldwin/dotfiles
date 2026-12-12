@@ -15,7 +15,7 @@ services:
   # Overland: endpoint `https://overland.wan.zanbaldwin.com/overland`, and the
   # contents of `/mnt/tank4/secrets/overland/token` as the Access Token.
   fanout:
-    image: 'nginx:1.30.9-alpine@sha256:f4d899d80aace5e118306956588eb256be0a1bcac97058d98e4788cd1c9082d5'
+    image: 'nginx:1.31.11-alpine@sha256:05bbdd396baa23e1a0d84ea5d8794b5fc2ff3f1039570159041fd859d7fec96e'
     restart: 'unless-stopped'
     cap_drop: ['ALL']
     cap_add: ['CHOWN', 'SETUID', 'SETGID']

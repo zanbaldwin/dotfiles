@@ -121,6 +121,15 @@ file_paths = ['nas/apps/compose.git.yaml']
 extra_args = ['--remove-orphans']
 
 [[stack]]
+name = 'overland'
+after = ['network', 'location']
+tags = ['nas', 'service']
+[stack.config]
+server = 'nas'
+linked_repo = 'dotfiles'
+file_paths = ['nas/apps/trials/compose.overland.yaml']
+extra_args = ['--remove-orphans']
+[[stack]]
 name = 'location'
 after = ['network', 'data']
 tags = ['nas', 'service']
@@ -128,6 +137,24 @@ tags = ['nas', 'service']
 server = 'nas'
 linked_repo = 'dotfiles'
 file_paths = ['nas/apps/compose.location.yaml']
+extra_args = ['--remove-orphans']
+[[stack]]
+name = 'geo'
+after = ['network', 'data', 'location']
+tags = ['nas', 'service']
+[stack.config]
+server = 'nas'
+linked_repo = 'dotfiles'
+file_paths = ['nas/apps/trials/compose.geo.yaml']
+extra_args = ['--remove-orphans']
+[[stack]]
+name = 'reitti'
+after = ['network', 'data', 'location']
+tags = ['nas', 'service']
+[stack.config]
+server = 'nas'
+linked_repo = 'dotfiles'
+file_paths = ['nas/apps/trials/compose.reitti.yaml']
 extra_args = ['--remove-orphans']
 
 [[stack]]

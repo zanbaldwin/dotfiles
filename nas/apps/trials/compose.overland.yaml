@@ -99,6 +99,9 @@ configs:
           set $$upstream "http://dawarich:3000/api/v1/overland/batches?api_key=$${DAWARICH_API_KEY}";
           proxy_pass $$upstream;
           proxy_set_header Host 'location.lan.zanbaldwin.com';
+          # Caddy sets this to `overland.…`, which Rails blocks (403) because it
+          # is not in Dawarich's APPLICATION_HOSTS.
+          proxy_set_header X-Forwarded-Host '';
           proxy_set_header Authorization '';
         }
 

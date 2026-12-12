@@ -266,7 +266,9 @@ services:
       - 'tiles'
 
 networks:
-  default: {}
+  default:
+    attachable: true
+    name: 'location'
   cache:
     external: true
   database:

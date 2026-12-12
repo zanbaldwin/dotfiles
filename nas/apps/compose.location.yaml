@@ -195,7 +195,7 @@ services:
     environment:
       PUID: '1000'
       PGID: '1000'
-      REGION: 'planet'
+      REGION: 'nl'
       UPDATE_STRATEGY: 'SEQUENTIAL'
       UPDATE_INTERVAL: '30d'
     volumes:

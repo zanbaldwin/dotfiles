@@ -32,6 +32,15 @@ repo = 'zanbaldwin/dotfiles'
 ## Services
 
 [[stack]]
+name = 'analytics'
+after = ['database', 'network']
+tags = ['nas', 'service']
+[stack.config]
+server = 'nas'
+linked_repo = 'dotfiles'
+file_paths = ['nas/apps/trials/compose.analytics.yaml']
+
+[[stack]]
 name = 'anki'
 after = ['network']
 tags = ['nas', 'service']

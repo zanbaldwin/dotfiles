@@ -1,0 +1,75 @@
+# Database Setup
+# ==============
+#   CREATE USER umami WITH ENCRYPTED PASSWORD '<password>';
+#   CREATE DATABASE umami;
+#   \c umami
+#   ALTER DATABASE umami OWNER TO umami;
+#   ALTER SCHEMA public OWNER TO umami;
+#
+# Secrets:
+#   openssl rand -hex 16 | tr -d '\n' | sudo tee /mnt/tank4/secrets/postgres/umami
+#   printf 'postgresql://umami:%s@postgres:5432/umami?sslmode=disable' "$(cat /mnt/tank4/secrets/postgres/umami)" > /mnt/tank4/secrets/umami/database_url
+#   openssl rand -hex 32 | tr -d '\n' > /mnt/tank4/secrets/umami/app_secret
+#   chown 1001 /mnt/tank4/secrets/umami/*
+name: 'analytics'
+services:
+
+  umami:
+    image: 'ghcr.io/umami-software/umami:3.5.1@sha256:3a7d6bc4a873db874c0674fd38cddb2507d416dc7beccacd19e2d196d02222a0'
+    init: true
+    labels:
+      caddy: 'analytics.lan.zanbaldwin.com, analytics.wan.zanbaldwin.com'
+      caddy.import: 'app {{upstreams 6264}}'
+    cap_drop: ['ALL']
+    cap_add: []
+    restart: 'unless-stopped'
+    networks:
+      analytics:
+        aliases: ['analytics']
+      database: {}
+      proxy: {}
+    secrets:
+      - source: 'umami_database_url'
+        target: 'DATABASE_URL'
+      - source: 'umami_app_secret'
+        target: 'APP_SECRET'
+    configs:
+      - source: 'envsecrets'
+        target: '/envsecrets.sh'
+    entrypoint: ['/bin/sh', '/envsecrets.sh']
+    command: ['/bin/sh', 'scripts/start-docker.sh']
+    mem_limit: '384m'
+    environment:
+      PORT: '6264'
+      NODE_OPTIONS: '--max-old-space-size=192 --max-semi-space-size=4'
+      SALT_ROTATION: 'daily'
+      DISABLE_TELEMETRY: '1'
+      DISABLE_UPDATES: '1'
+      DISABLE_BOT_CHECK: '1'
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- 'http://127.0.0.1:6264/api/heartbeat' >'/dev/null' 2>&1 || exit 1"]
+      interval: '60s'
+      timeout: '3s'
+      retries: 6
+      start_period: '60s'
+      start_interval: '1s'
+
+networks:
+  analytics:
+    name: 'analytics'
+    internal: true
+    attachable: true
+  database:
+    external: true
+  proxy:
+    external: true
+
+secrets:
+  umami_database_url:
+    file: '/mnt/tank4/secrets/umami/database_url'
+  umami_app_secret:
+    file: '/mnt/tank4/secrets/umami/app_secret'
+
+configs:
+  envsecrets:
+    file: '../../scripts/envsecrets.sh'

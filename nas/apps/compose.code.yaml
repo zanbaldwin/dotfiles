@@ -3,7 +3,7 @@ services:
   # printf '%s' '<argon2-hash>' | tr -d '\n' | sudo tee '/mnt/tank4/secrets/dev/password' >'/dev/null'
   # openssl passwd -6 | tr -d '\n' | sudo tee '/mnt/tank4/secrets/code/sudo' >'/dev/null'
   code:
-    image: 'ghcr.io/linuxserver/code-server:4.150.0@sha256:19da93bac71974d8751bd2743425e5669758065f971dabf5b090cf555e8b69b0'
+    image: 'ghcr.io/linuxserver/code-server:4.150.0@sha256:01c2514e5e1c6f2d63ed1fd98b2f34ca35e29345e95eebaf96b78721e18b3dc4'
     restart: 'unless-stopped'
     cap_drop: ['ALL']
     cap_add: ['CHOWN', 'DAC_OVERRIDE', 'FOWNER', 'SETUID', 'SETGID', 'KILL', 'AUDIT_WRITE']

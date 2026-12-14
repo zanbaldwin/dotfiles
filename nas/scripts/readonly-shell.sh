@@ -5,10 +5,10 @@
 # and no capabilities.
 #
 # sudoers (TrueNAS: "Allowed sudo commands with no password"):
-#   /path/to/ro-shell
+#   /path/to/readonly-shell.sh
 #
 # authorized_keys:
-#   restrict,command="sudo -n /path/to/ro-shell \"$SSH_ORIGINAL_COMMAND\"" ssh-ed25519 AAAA...
+#   restrict,command="sudo -n /path/to/readonly-shell.sh \"$SSH_ORIGINAL_COMMAND\"" ssh-ed25519 AAAA...
 set -euo pipefail
 
 IMAGE="debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e"
@@ -32,6 +32,10 @@ exec docker run --rm \
     --log-driver 'none' \
     --network 'none' \
     --pids-limit '512' \
+    --memory '1g' \
+    --memory-swap '1g' \
+    --cpus '2' \
+    --oom-score-adj '1000' \
     --cap-drop 'ALL' \
     --cap-add 'SYS_CHROOT' --cap-add 'SETUID' --cap-add 'SETGID' \
     --security-opt 'no-new-privileges' \

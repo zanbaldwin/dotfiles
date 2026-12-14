@@ -11,7 +11,7 @@
 #   restrict,command="sudo -n /path/to/ro-shell \"$SSH_ORIGINAL_COMMAND\"" ssh-ed25519 AAAA...
 set -euo pipefail
 
-IMAGE="debian:bookworm-slim"
+IMAGE="debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e"
 CALLEE_UID="${SUDO_UID}"
 CALLEE_GID="${SUDO_GID}"
 COMMAND="${1:-}"

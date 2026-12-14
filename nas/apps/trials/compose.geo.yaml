@@ -24,6 +24,7 @@ services:
     image: 'tess1o/geopulse-backend:2.5.1-native@sha256:9e467a5aff37d602221116cb74e6e2b82e4593d6260b745c69eee9659c8453c4'
     restart: 'unless-stopped'
     init: true
+    group_add: ['1000']
     cap_drop: ['ALL']
     deploy:
       resources:

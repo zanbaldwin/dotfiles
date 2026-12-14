@@ -4,6 +4,7 @@ services:
   mongo:
     image: 'mongo:9.0.9@sha256:0a914fea59146911ea5109112e93a7a2013d8f5c606aae12d86ad3c17b9df4ff'
     restart: 'unless-stopped'
+    user: '1000:1000'
     labels:
       komodo.skip: ''
     command: ['--quiet', '--wiredTigerCacheSizeGB', '0.25']

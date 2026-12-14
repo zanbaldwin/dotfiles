@@ -22,6 +22,7 @@ services:
       caddy.import: 'app {{upstreams 6264}}'
     cap_drop: ['ALL']
     cap_add: []
+    group_add: ['1000']
     restart: 'unless-stopped'
     networks:
       analytics:

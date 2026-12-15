@@ -25,15 +25,15 @@ services:
       - source: 'anchor_client_secret'
         target: 'OIDC_CLIENT_SECRET'
     environment:
-      APP_URL: 'https://keep.wan.zanbaldwin.com'
+      APP_URL: 'https://notes.wan.zanbaldwin.com'
       DATA_DIR: '/data'
-      CORS_ORIGIN: 'https://keep.wan.zanbaldwin.com,https://keep.lan.zanbaldwin.com'
+      CORS_ORIGIN: 'https://notes.wan.zanbaldwin.com,https://notes.wan.zanbaldwin.com,https://keep.wan.zanbaldwin.com,https://keep.lan.zanbaldwin.com'
       PG_HOST: 'postgres'
       OIDC_ENABLED: 'true'
       OIDC_PROVIDER_NAME: 'PocketID'
       OIDC_ISSUER_URL: 'https://auth.wan.zanbaldwin.com'
     labels:
-      caddy: 'keep.wan.zanbaldwin.com, keep.lan.zanbaldwin.com, notes.wan.zanbaldwin.com, notes.lan.zanbaldwin.com'
+      caddy: 'notes.wan.zanbaldwin.com, notes.lan.zanbaldwin.com, keep.wan.zanbaldwin.com, keep.lan.zanbaldwin.com'
       caddy.import: 'app {{upstreams 3000}}'
     volumes:
       # Data directory only contains uploads. The notes themselves are backed up

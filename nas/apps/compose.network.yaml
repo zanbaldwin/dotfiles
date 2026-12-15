@@ -111,6 +111,7 @@ configs:
     content: |
       {
         acme_dns cloudflare {file./run/secrets/cloudflare}
+        key_type p384
       }
 
       *.lan.zanbaldwin.com, *.wan.zanbaldwin.com {

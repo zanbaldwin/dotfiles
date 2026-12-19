@@ -21,7 +21,7 @@ services:
   #   - Overland: endpoint `https://geo.wan.zanbaldwin.com/api/v1/gps/ingest/overland`
   #     and the same token as the Access Token.
   backend:
-    image: 'tess1o/geopulse-backend:2.5.1-native@sha256:9e467a5aff37d602221116cb74e6e2b82e4593d6260b745c69eee9659c8453c4'
+    image: 'tess1o/geopulse-backend:2.6.0-native@sha256:9fd9efc9fa0165743597107c6e6312944ce0571b6974a20915193029f204042c'
     restart: 'unless-stopped'
     init: true
     group_add: ['1000']

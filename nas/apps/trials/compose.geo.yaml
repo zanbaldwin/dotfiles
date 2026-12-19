@@ -81,7 +81,7 @@ services:
   # Nginx: serves the UI and proxies `/api` to the backend. Listens on 8080
   # when not running as root.
   ui:
-    image: 'tess1o/geopulse-ui:2.5.1@sha256:5052a3c4de1bc0dd87bcc5cae83e8474790e28b8c025ad4f4f05c402ea86a272'
+    image: 'tess1o/geopulse-ui:2.6.0@sha256:040e3728a3f3a0b650503a4e43002e566cee2b784a5b1e843a3b838a0381ffe9'
     restart: 'unless-stopped'
     user: '1000:1000'
     cap_drop: ['ALL']

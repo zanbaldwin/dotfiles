@@ -24,7 +24,7 @@ services:
   #
   # The image ships its own HEALTHCHECK against /healthz/live, so none is declared.
   stalwart:
-    image: 'stalwartlabs/stalwart:v1.2.4-alpine@sha256:7aa113e9adca1a88bfa51b7952aad0cd6dfe5e1dfd74180cfbc9e0d0f326a1ce'
+    image: 'stalwartlabs/stalwart:v1.3.1-alpine@sha256:9034a412f8af05b343e47def5ecc93fbfb4e08cb690e3acc34c5c7e3409f6345'
     restart: 'unless-stopped'
     user: '1000:1000'
     networks: ['default', 'cache']

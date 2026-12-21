@@ -8,7 +8,7 @@ services:
       context: '.'
       dockerfile_inline: |
         # syntax=docker/dockerfile:1
-        FROM 'postgres:19.0-trixie@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e'
+        FROM 'postgres:19.0-trixie@sha256:f8f9045d6c44914ba11f543c384de341695e210d2af440c6b82a409de20a80c6'
         # Fingerprint: 9592 A7BC 7A68 2E73 3337 6E09 E793 5D8D B9BD 8B20
         ADD --chmod=644 --checksum='sha256:17b9c7727c3a4d3b77463299ade471b28a8ba97da263e6bbb02986a578de0882' \
             'https://repo.pigsty.io/key' '/etc/apt/keyrings/pigsty.asc'
@@ -77,7 +77,7 @@ services:
     build:
       context: '.'
       dockerfile_inline: |
-        FROM 'postgres:19.0-trixie@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e'
+        FROM 'postgres:19.0-trixie@sha256:f8f9045d6c44914ba11f543c384de341695e210d2af440c6b82a409de20a80c6'
         RUN apt-get update && \
             apt-get install -y --no-install-recommends 'ca-certificates' 'curl' && \
             rm -rf /var/lib/apt/lists/*

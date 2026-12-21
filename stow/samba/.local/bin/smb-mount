@@ -15,6 +15,14 @@ SELF="$(readlink -f -- "$0")"
 THIS_DIR="$(dirname -- "${SELF}")"
 HELPER="${THIS_DIR}/smb-pkexec"
 
+ACCESS=''
+for arg in "$@"; do
+    case "${arg}" in
+        -r|--read-only) ACCESS='ro' ;;
+        *) echo "smb-mount: unknown argument: ${arg}" >&2; exit 2 ;;
+    esac
+done
+
 # Shared config (SERVER, SERVER_PORT, CONTAINER, ...). Read from the user's home;
 # the helper reads the same file under root via the invoking user's home.
 CONFIG="${HOME}/.config/smb/config.sh"
@@ -54,7 +62,7 @@ else
 fi
 
 rc=0
-pkexec "${HELPER}" "${MODE}" || rc=$?
+pkexec "${HELPER}" "${MODE}" ${ACCESS:+"${ACCESS}"} || rc=$?
 
 case "${rc}" in
     0)

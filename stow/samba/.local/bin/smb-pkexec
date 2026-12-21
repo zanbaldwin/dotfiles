@@ -28,6 +28,11 @@ log() {
 }
 
 MODE="${1:-connect}"
+ACCESS="${2:-}"
+if [[ -n "${ACCESS}" && "${ACCESS}" != 'ro' ]]; then
+    log "invalid access mode '${ACCESS}'"
+    exit 5
+fi
 
 # Resolve the invoking user's home from pkexec's UID, then canonicalise it so
 # the mountpoint path contains no symlinks.
@@ -144,7 +149,7 @@ for NAME in "${!SHARES[@]}"; do
         # into it locally while unmounted; mount(8) bypasses the flag once mounted.
         chattr +i -- "${TARGET}" || log "warning: could not set immutable flag on ${TARGET}"
     fi
-    if ! mount -t cifs -o "${MOUNT_OPTS},uid=${PKEXEC_UID},gid=${GID},credentials=${CREDENTIALS}" "//${SERVER}/${EXPORT}" "${TARGET}"; then
+    if ! mount -t cifs -o "${MOUNT_OPTS}${ACCESS:+,${ACCESS}},uid=${PKEXEC_UID},gid=${GID},credentials=${CREDENTIALS}" "//${SERVER}/${EXPORT}" "${TARGET}"; then
         log "failed to mount ${SERVER}:${EXPORT} at ${TARGET}"
         rc=5
     fi

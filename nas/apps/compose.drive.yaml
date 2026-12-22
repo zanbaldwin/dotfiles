@@ -6,7 +6,7 @@ services:
   # 83MB) at the cost of video and office thumbnails.
   # The image ships its own HEALTHCHECK against /health, so none is declared.
   files:
-    image: 'gtstef/filebrowser:2.1.0-stable@sha256:17de8d0ac6a6bcfd5ef9aca43d6c0aa2fd031a07d6ee9b8a3b7c6c646efe35bf'
+    image: 'gtstef/filebrowser:2.1.1-stable@sha256:a4b5a66f29307f288f38e418a0bf0ed0bd28b47f0993131339d84de07550022b'
     restart: 'unless-stopped'
     cap_drop: ['ALL']
     # The image's own user is already uid 1000, matching OpenCloud, so files

@@ -85,6 +85,19 @@
             "datasourceTemplate": "docker"
         },
         {
+            "description": "Local Firefox tag, kept in step with its FROM line.",
+            "customType": "regex",
+            "managerFilePatterns": [
+                "/(^|/)compose\\.firefox\\.yaml$/"
+            ],
+            "matchStrings": [
+                "image:\\s*'lan\\.zanbaldwin\\.com/firefox:(?<currentValue>[^'@]+)'"
+            ],
+            "depNameTemplate": "jlesage/firefox",
+            "depTypeTemplate": "local-image",
+            "datasourceTemplate": "docker"
+        },
+        {
             "description": "Anki sync server: pip pin and local tag.",
             "customType": "regex",
             "managerFilePatterns": [

@@ -12,6 +12,7 @@ services:
                 pref("extensions.startupScanScopes", 8);
                 pref("extensions.autoDisableScopes", 3);
                 EOF
+        image: 'lan.zanbaldwin.com/firefox:v26.11.3'
         restart: 'unless-stopped'
         shm_size: '2gb'
         deploy:

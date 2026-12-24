@@ -4,7 +4,7 @@ services:
         build:
             context: '.'
             dockerfile_inline: |
-                FROM 'jlesage/firefox:v26.11.3@sha256:c1f2a060722946329871aa2811bd0a56a97de3d5ea149089dd5a823f0800ce65'
+                FROM 'jlesage/firefox:v26.12.2@sha256:1a9120b786a1c03521d91fa5977543947a33abe7c03462e40de6f320864610e9'
                 # Alpine builds Firefox to accept unsigned add-ons in the system scope.
                 # Scan the system scope at each start, so a rebuilt image updates the addon without a new Firefox build.
                 # Do not disable add-ons from the system scope (8) on install, so the addon needs no confirmation.
@@ -12,7 +12,7 @@ services:
                 pref("extensions.startupScanScopes", 8);
                 pref("extensions.autoDisableScopes", 3);
                 EOF
-        image: 'lan.zanbaldwin.com/firefox:v26.11.3'
+        image: 'lan.zanbaldwin.com/firefox:v26.12.2'
         restart: 'unless-stopped'
         shm_size: '2gb'
         deploy:

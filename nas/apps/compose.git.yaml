@@ -9,7 +9,7 @@ services:
   #   ALTER SCHEMA public OWNER TO forgejo;
   #   GRANT USAGE, CREATE ON SCHEMA public TO forgejo;
   forgejo:
-    image: 'codeberg.org/forgejo/forgejo:15.0.14@sha256:31491a3a1139d7622d27a3e942bab1d9c6ca590a63467da28a5472039043c2ca'
+    image: 'codeberg.org/forgejo/forgejo:15.0.15@sha256:bdd1a2a2f684d323e865dfcfa0344ce2c84a9b2a0565b7721d18b1ca79080749'
     restart: 'unless-stopped'
     cap_drop: ['ALL']
     cap_add: ['CHOWN', 'DAC_OVERRIDE', 'FOWNER', 'SETUID', 'SETGID', 'KILL', 'SYS_CHROOT']

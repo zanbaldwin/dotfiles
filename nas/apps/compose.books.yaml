@@ -75,6 +75,10 @@ services:
         source: '/mnt/tank4/books/Webtoons'
         target: '/webtoons'
         read_only: true
+      - type: 'bind'
+        source: '/mnt/tank4/books/Podcasts'
+        target: '/podcasts'
+        read_only: true
       - type: 'tmpfs'
         target: '/tmp'
         read_only: false

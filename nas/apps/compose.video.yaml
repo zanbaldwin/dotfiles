@@ -199,23 +199,6 @@ services:
         target: '/config'
         read_only: false
 
-  # Only Prowlarr uses this, at `http://127.0.0.1:8191`.
-  flaresolverr:
-    image: 'ghcr.io/flaresolverr/flaresolverr:v3.5.2@sha256:c80ae007ce2ccdcd217a12426e4f039ef763ff90738c808d38810c3e59323767'
-    restart: 'unless-stopped'
-    cap_drop: ['ALL']
-    deploy:
-      resources:
-        limits:
-          memory: '1G'
-    network_mode: 'service:gluetun'
-    depends_on:
-      gluetun:
-        condition: 'service_healthy'
-        restart: true
-    environment:
-      TZ: 'Europe/Amsterdam'
-
   bazarr:
     image: 'linuxserver/bazarr:1.6.3@sha256:80949d78aac6b9b1fb7a242b480e74b0370a80be966fc14bdd2133ecd93098fa'
     restart: 'unless-stopped'

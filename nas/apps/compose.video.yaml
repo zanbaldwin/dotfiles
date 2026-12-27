@@ -1,0 +1,241 @@
+name: 'video'
+services:
+
+  jellyfin:
+    image: 'jellyfin/jellyfin:12.4@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771'
+    restart: 'unless-stopped'
+    user: '1000:1000'
+    # Host's `render` group, owner of /dev/dri/renderD128.
+    group_add: ['107']
+    cap_drop: ['ALL']
+    deploy:
+      resources:
+        limits:
+          memory: '2G'
+    networks: ['default', 'proxy']
+    environment:
+      TZ: 'Europe/Amsterdam'
+    labels:
+      caddy: 'video.wan.zanbaldwin.com, video.lan.zanbaldwin.com'
+      caddy.import: 'app {{upstreams 8096}}'
+    volumes:
+      - type: 'bind'
+        source: '/mnt/fast/apps/jellyfin/config'
+        target: '/config'
+        read_only: false
+      - type: 'bind'
+        source: '/mnt/fast/apps/jellyfin/cache'
+        target: '/cache'
+        read_only: false
+      - type: 'bind'
+        source: '/mnt/tank4/media'
+        target: '/media'
+        read_only: true
+    devices:
+      # Hardware-accelerated Transcoding (N100)
+      - '/dev/dri/renderD128:/dev/dri/renderD128'
+
+  # Only services with `network_mode: 'service:gluetun'` use the VPN. They share
+  # Gluetun's network, so their Caddy labels must be set here.
+  #
+  # Generate a WireGuard config at https://account.proton.me/u/0/vpn/WireGuard with
+  # `NAT-PMP (Port Forwarding)` enabled. The secret is only its `PrivateKey` value.
+  gluetun:
+    image: 'qmcgaw/gluetun:v3.41.4@sha256:b395fc6795b153dbbbee49e30a44b3684dc111e924d4ccdf0b48d9c42a40a3f6'
+    restart: 'unless-stopped'
+    cap_drop: ['ALL']
+    cap_add: ['CHOWN', 'DAC_OVERRIDE', 'FOWNER', 'NET_ADMIN', 'NET_RAW']
+    deploy:
+      resources:
+        limits:
+          memory: '256M'
+    networks: ['default', 'proxy']
+    environment:
+      TZ: 'Europe/Amsterdam'
+      VPN_SERVICE_PROVIDER: 'protonvpn'
+      VPN_TYPE: 'wireguard'
+      SERVER_COUNTRIES: 'United States'
+      PORT_FORWARD_ONLY: 'on'
+      VPN_PORT_FORWARDING: 'on'
+      # ProtonVPN assigns a random port on each connection; pass it to qBittorrent.
+      VPN_PORT_FORWARDING_UP_COMMAND: >-
+        /bin/sh -c 'wget -O- -nv --retry-connrefused
+        --post-data "json={\"listen_port\":{{PORT}},\"current_network_interface\":\"{{VPN_INTERFACE}}\",\"random_port\":false,\"upnp\":false}"
+        http://127.0.0.1:8080/api/v2/app/setPreferences'
+      VPN_PORT_FORWARDING_DOWN_COMMAND: >-
+        /bin/sh -c 'wget -O- -nv --retry-connrefused
+        --post-data "json={\"listen_port\":0,\"current_network_interface\":\"lo\"}"
+        http://127.0.0.1:8080/api/v2/app/setPreferences'
+    secrets:
+      - 'wireguard_private_key'
+    labels:
+      caddy: 'torrents.wan.zanbaldwin.com, torrents.lan.zanbaldwin.com'
+      caddy.import: 'app {{upstreams 8080}}'
+    devices:
+      - '/dev/net/tun:/dev/net/tun'
+
+  # The first start logs a temporary password for the `admin` user.
+  torrent:
+    image: 'qbittorrentofficial/qbittorrent-nox:5.3.2-1@sha256:6b5e82f11632e54ac0392b666f5592cdedfe2d4372eb55a02dcf35f906a12643'
+    restart: 'unless-stopped'
+    user: '1000:1000'
+    cap_drop: ['ALL']
+    stop_grace_period: '1m'
+    deploy:
+      resources:
+        limits:
+          memory: '1G'
+    network_mode: 'service:gluetun'
+    depends_on:
+      gluetun:
+        condition: 'service_healthy'
+        restart: true
+    environment:
+      TZ: 'Europe/Amsterdam'
+      QBT_LEGAL_NOTICE: 'confirm'
+      QBT_WEBUI_PORT: '8080'
+    configs:
+      - source: 'qbittorrent'
+        target: '/defaults/qBittorrent.conf'
+    # qBittorrent rewrites its config file, so only copy the defaults on first start.
+    entrypoint:
+      - '/bin/sh'
+      - '-c'
+      - |
+        conf='/config/qBittorrent/config/qBittorrent.conf'
+        [ -f "$$conf" ] || { mkdir -p "$${conf%/*}" && cat '/defaults/qBittorrent.conf' > "$$conf"; } || exit 1
+        exec /sbin/tini -g -- /entrypoint.sh
+    volumes:
+      - type: 'bind'
+        source: '/mnt/fast/apps/torrent'
+        target: '/config'
+        read_only: false
+      - type: 'bind'
+        source: '/mnt/tank4/media'
+        target: '/media'
+        read_only: false
+
+  sonarr:
+    image: 'linuxserver/sonarr:4.0.20@sha256:d6bac2bcea29983e4588289bfcea8264639a7f2fce5d2a71af2c4283c15e9293'
+    restart: 'unless-stopped'
+    cap_drop: ['ALL']
+    cap_add: ['CHOWN', 'DAC_OVERRIDE', 'FOWNER', 'SETUID', 'SETGID']
+    deploy:
+      resources:
+        limits:
+          memory: '512M'
+    networks: ['default', 'proxy']
+    environment:
+      TZ: 'Europe/Amsterdam'
+      PUID: '1000'
+      PGID: '1000'
+    labels:
+      caddy: 'sonarr.wan.zanbaldwin.com, sonarr.lan.zanbaldwin.com'
+      caddy.import: 'app {{upstreams 8989}}'
+    volumes:
+      - type: 'bind'
+        source: '/mnt/fast/apps/arr/sonarr'
+        target: '/config'
+        read_only: false
+      - type: 'bind'
+        source: '/mnt/tank4/media'
+        target: '/media'
+        read_only: false
+
+  radarr:
+    image: 'linuxserver/radarr:7.1.2@sha256:70ac2568d013c5dbdd19c4d44096aa21bf6bd4f72df1c0acbb5a032074b3ca3d'
+    restart: 'unless-stopped'
+    cap_drop: ['ALL']
+    cap_add: ['CHOWN', 'DAC_OVERRIDE', 'FOWNER', 'SETUID', 'SETGID']
+    deploy:
+      resources:
+        limits:
+          memory: '512M'
+    networks: ['default', 'proxy']
+    environment:
+      TZ: 'Europe/Amsterdam'
+      PUID: '1000'
+      PGID: '1000'
+    labels:
+      caddy: 'radarr.wan.zanbaldwin.com, radarr.lan.zanbaldwin.com'
+      caddy.import: 'app {{upstreams 7878}}'
+    volumes:
+      - type: 'bind'
+        source: '/mnt/fast/apps/arr/radarr'
+        target: '/config'
+        read_only: false
+      - type: 'bind'
+        source: '/mnt/tank4/media'
+        target: '/media'
+        read_only: false
+
+  prowlarr:
+    image: 'linuxserver/prowlarr:3.2.1@sha256:e89b1e7cabe90c1764742170febaaf01bb8feb2e59c1bbcdb76a3db20fd33c3f'
+    restart: 'unless-stopped'
+    cap_drop: ['ALL']
+    cap_add: ['CHOWN', 'DAC_OVERRIDE', 'FOWNER', 'SETUID', 'SETGID']
+    deploy:
+      resources:
+        limits:
+          memory: '512M'
+    networks: ['default', 'proxy']
+    environment:
+      TZ: 'Europe/Amsterdam'
+      PUID: '1000'
+      PGID: '1000'
+    labels:
+      caddy: 'prowlarr.wan.zanbaldwin.com, prowlarr.lan.zanbaldwin.com'
+      caddy.import: 'app {{upstreams 9696}}'
+    volumes:
+      - type: 'bind'
+        source: '/mnt/fast/apps/arr/prowlarr'
+        target: '/config'
+        read_only: false
+
+  bazarr:
+    image: 'linuxserver/bazarr:1.6.3@sha256:80949d78aac6b9b1fb7a242b480e74b0370a80be966fc14bdd2133ecd93098fa'
+    restart: 'unless-stopped'
+    cap_drop: ['ALL']
+    cap_add: ['CHOWN', 'DAC_OVERRIDE', 'FOWNER', 'SETUID', 'SETGID']
+    deploy:
+      resources:
+        limits:
+          memory: '512M'
+    networks: ['default', 'proxy']
+    environment:
+      TZ: 'Europe/Amsterdam'
+      PUID: '1000'
+      PGID: '1000'
+    labels:
+      caddy: 'bazarr.wan.zanbaldwin.com, bazarr.lan.zanbaldwin.com'
+      caddy.import: 'app {{upstreams 6767}}'
+    volumes:
+      - type: 'bind'
+        source: '/mnt/fast/apps/arr/bazarr'
+        target: '/config'
+        read_only: false
+      - type: 'bind'
+        source: '/mnt/tank4/media'
+        target: '/media'
+        read_only: false
+
+networks:
+  default: {}
+  proxy:
+    external: true
+
+secrets:
+  wireguard_private_key:
+    file: '/mnt/tank4/secrets/gluetun/wireguard_private_key'
+
+configs:
+  qbittorrent:
+    # `LocalHostAuth=false` lets Gluetun set the forwarded port without a password.
+    content: |
+      [BitTorrent]
+      Session\DefaultSavePath=/media/downloads
+      [Meta]
+      MigrationVersion=9999
+      [WebUI]
+      LocalHostAuth=false
+      Port=8080

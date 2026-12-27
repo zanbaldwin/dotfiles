@@ -262,6 +262,16 @@ linked_repo = 'dotfiles'
 file_paths = ['nas/apps/compose.sites.yaml']
 extra_args = ['--remove-orphans']
 
+[[stack]]
+name = 'video'
+after = ['network']
+tags = ['nas', 'service']
+[stack.config]
+server = 'nas'
+linked_repo = 'dotfiles'
+file_paths = ['nas/apps/compose.video.yaml']
+extra_args = ['--remove-orphans']
+
 ## System
 
 [[procedure]]

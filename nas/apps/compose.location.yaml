@@ -8,7 +8,7 @@ services:
   #   ALTER DATABASE dawarich OWNER TO dawarich;
   #   CREATE EXTENSION postgis CASCADE;
   dawarich:
-    image: 'freikin/dawarich:1.26.4@sha256:6c74f72f8739360f1df153febeb0b9e4151d245d618eaedbc5225d467d578742'
+    image: 'freikin/dawarich:1.26.5@sha256:6432398a52e483930f6bdde02875ca8742e9be6973f9b65365f376fa2395c635'
     stdin_open: true
     tty: true
     restart: 'unless-stopped'
@@ -106,7 +106,7 @@ services:
           memory: '4G'
 
   dawarich_sidekiq:
-    image: 'freikin/dawarich:1.26.4@sha256:6c74f72f8739360f1df153febeb0b9e4151d245d618eaedbc5225d467d578742'
+    image: 'freikin/dawarich:1.26.5@sha256:6432398a52e483930f6bdde02875ca8742e9be6973f9b65365f376fa2395c635'
     volumes:
       - type: 'bind'
         source: '/mnt/fast/apps/dawarich/public'

@@ -11,7 +11,7 @@ FORGEJO_URL='https://git.lan.zanbaldwin.com/'
 FORGEJO_GPG_KEY='EB114F5E6C0DC2BCDD183550A4B61A2DC5923710'
 RUNNER_REPOSITORY='https://code.forgejo.org/forgejo/runner.git'
 BESZEL_HUB_URL='https://stats.lan.zanbaldwin.com'
-BESZEL_VERSION='0.21.2'
+BESZEL_VERSION='0.22.0'
 
 BESZEL='true'
 for ARG in "$@"; do

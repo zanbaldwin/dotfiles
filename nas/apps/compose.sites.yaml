@@ -21,6 +21,10 @@ services:
         target: '/var/www/html'
         read_only: true
 
+  # A `.htpasswd` file in a top-level directory protects everything inside it.
+  # In the root directory, it protects only the root listing. Nginx ignores
+  # `.htpasswd` files in deeper directories. To add a user:
+  #   printf 'USERNAME:%s\n' "$(openssl passwd -6)" >>'/mnt/tank4/drive/Public/DIRECTORY/.htpasswd'
   public:
     image: 'nginx:1.31.11-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8'
     restart: 'unless-stopped'
@@ -31,6 +35,8 @@ services:
     configs:
       - source: 'nginx'
         target: '/etc/nginx/conf.d/default.conf'
+      - source: 'auth'
+        target: '/etc/nginx/server.d/auth.conf'
     volumes:
       - type: 'bind'
         source: '/mnt/tank4/drive/Public'
@@ -106,6 +112,7 @@ configs:
         root /var/www/html;
         server_tokens off;
         charset utf-8;
+        include /etc/nginx/server.d/*.conf;
         location / {
           index index.html;
           autoindex on;
@@ -113,6 +120,26 @@ configs:
           autoindex_localtime on;
           try_files $$uri $$uri/ =404;
         }
+      }
+  auth:
+    content: |
+      set $$realm off;
+      set $$cache "";
+      # Use a named capture: Nginx URL-encodes `$$1`, which breaks directory names
+      # that contain spaces and leaves them unprotected.
+      if ($$uri ~ "^(?<directory>/[^/]*)") {
+        set $$htpasswd "$$document_root$$directory/.htpasswd";
+      }
+      if (-f $$htpasswd) {
+        set $$realm "Restricted";
+        set $$cache "private";
+      }
+      auth_basic $$realm;
+      auth_basic_user_file $$htpasswd;
+      # Stops Cloudflare from caching protected files.
+      add_header Cache-Control $$cache;
+      location ~ /\.ht {
+        return 404;
       }
   sshd:
     content: |
